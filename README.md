@@ -222,8 +222,8 @@ private Netlify Blobs store and send email through Resend.
 
 | Variable               | Purpose                                                        |
 | ---------------------- | -------------------------------------------------------------- |
-| `RESEND_API_KEY`       | Sends both emails. Verify the sending domain in Resend.        |
-| `MAIL_FROM`            | From address. Default `careers@inteople.com`.                  |
+| `RESEND_API_KEY`       | Sends both emails. Restrict it to `mail.inteople.com`.         |
+| `CAREERS_FROM_EMAIL`   | From address. Default `careers@mail.inteople.com`.             |
 | `APPLICATIONS_TO`      | Notification inbox. Default `hello@inteople.com`.              |
 | `ADMIN_PASSWORD`       | Protects export and CV downloads. 12+ characters, or disabled. |
 | `TURNSTILE_SITE_KEY`   | Cloudflare Turnstile widget. Optional, set both or neither.    |
@@ -239,7 +239,8 @@ Viewing, exporting and the deadline are covered in _How to manage applications_ 
 **Delete an application** (privacy requests, or to let someone re-apply): in Netlify → Blobs →
 `careers-2027`, delete the `application/…` entry and the `cv/`, `photo/` and `poster/` entries for that reference.
 
-**Email limit:** Resend's free plan sends 100 emails a day, about 50 applications. A failed email
+**Email limit:** the Resend account is shared with iPropelPeople (OTP emails), so both use the same
+quota. Resend's free plan sends 100 emails a day, about 50 applications. A failed email
 never loses an application; the CSV shows which emails went out.
 
 **Before posting:** replace `careers/internship-2027/og-poster-PLACEHOLDER.png` with your 1200×630

@@ -11,7 +11,9 @@ async function send(message) {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      from: process.env.MAIL_FROM || "Inteople Careers <careers@inteople.com>",
+      from:
+        process.env.CAREERS_FROM_EMAIL ||
+        "INTEOPLE Careers <careers@mail.inteople.com>",
       ...message,
     }),
     signal: AbortSignal.timeout(10000),
@@ -29,7 +31,7 @@ export async function sendApplicationEmails(record, origin) {
 
   const confirmation = {
     to: record.email,
-    reply_to: inbox,
+    reply_to: "hello@inteople.com",
     subject: `${tag}We received your application (${record.ref})`,
     text: [
       `Hi ${record.fullName},`,
