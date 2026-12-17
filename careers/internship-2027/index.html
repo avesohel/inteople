@@ -53,7 +53,7 @@
     <link rel="stylesheet" href="/assets/styles/about.css" />
     <link rel="stylesheet" href="/careers/careers.css" />
   </head>
-  <body>
+  <body class="careers">
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header" id="header">
       <div class="container wide nav">
@@ -96,594 +96,808 @@
       </div>
     </header>
     <main id="main">
-      <section class="page-hero">
-        <div class="container page-hero-inner">
-          <nav class="breadcrumb" aria-label="Breadcrumb">
-            <a href="/">Home</a>
-            <span class="sep" aria-hidden="true">/</span>
-            <a href="/careers/">Careers</a>
-            <span class="sep" aria-hidden="true">/</span>
-            <span aria-current="page">Internship 2027</span>
-          </nav>
-          <p class="tag">Software Engineering Internship 2027</p>
-          <h1>
-            Don't just learn tech. <span class="grad-text">Ship it.</span>
-          </h1>
-          <ul class="facts">
-            <li>6 months</li>
-            <li>Hybrid · Gulshan-1, Dhaka</li>
-            <li>Unpaid, mentorship-first</li>
-            <li>Students &amp; fresh graduates</li>
-          </ul>
-          <p class="hero-actions">
-            <a class="btn btn-primary btn-lg" href="#apply">Apply now</a>
-          </p>
+      <section class="hero-light">
+        <div class="container split">
+          <div>
+            <nav class="breadcrumb" aria-label="Breadcrumb">
+              <a href="/">Home</a> <span class="sep" aria-hidden="true">/</span>
+              <a href="/careers/">Careers</a>
+              <span class="sep" aria-hidden="true">/</span>
+              <span aria-current="page">Internship 2027</span>
+            </nav>
+            <p class="badge-open">
+              <span id="hiring">Now hiring</span> · Software Engineering
+              Internship 2027
+            </p>
+            <h1>Don't just learn tech. <span class="coral">Ship it.</span></h1>
+            <p class="hero-lead">
+              A 6-month internship where you pick one track, go deep, and ship
+              real features on HealthTech, EdTech and AI products used by
+              doctors, clinics and communities.
+            </p>
+            <p class="actions">
+              <a class="btn btn-primary btn-lg" href="#apply"
+                ><span
+                  >Apply by <span data-deadline="short">31 Jan 2027</span></span
+                >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 12h14M13 6l6 6-6 6" /></svg
+              ></a>
+              <a class="btn btn-ghost btn-lg" href="#tracks"
+                >Explore the 6 tracks</a
+              >
+            </p>
+            <ul class="hero-points">
+              <li><b>6 months</b> program</li>
+              <li><b>Hybrid</b> · Gulshan-1, Dhaka</li>
+              <li><b>Unpaid</b> · mentorship-first</li>
+            </ul>
+          </div>
+          <div class="term">
+            <div class="term-bar" aria-hidden="true">
+              <span class="dots"><i></i><i></i><i></i></span
+              ><span class="term-title">intern-2027 · ai-llm-track</span
+              ><span class="live">● live</span>
+            </div>
+            <div class="term-code" aria-hidden="true">
+              <div><span>$</span> git checkout -b feat/rag-triage-assist</div>
+              <div><span>$</span> pnpm test <em>✓ 48 passed</em></div>
+              <div><span>$</span> git push &amp;&amp; gh pr create</div>
+              <div class="note">→ review by CTO · approved</div>
+            </div>
+            <div class="term-plan">
+              <p>Your 6 months</p>
+              <ol>
+                <li class="done">Learn the stack, pair with the team</li>
+                <li class="done">Own features in your track</li>
+                <li>Ship to production for real users</li>
+              </ol>
+            </div>
+          </div>
         </div>
       </section>
-      <section class="section bg-dark tech">
-        <div class="container">
-          <div class="section-head">
-            <span class="eyebrow">Six tracks</span>
-            <h2>Pick one path. Go deep. Become the expert.</h2>
+      <div class="container">
+        <dl class="factbar">
+          <div>
+            <dt>Duration</dt>
+            <dd>6 months</dd>
           </div>
-          <ul class="grid-3">
-            <li class="tile">
+          <div>
+            <dt>Format</dt>
+            <dd>Hybrid · Gulshan-1</dd>
+          </div>
+          <div>
+            <dt>For</dt>
+            <dd>Students &amp; fresh grads</dd>
+          </div>
+          <div>
+            <dt>Deadline</dt>
+            <dd class="coral" data-deadline>31 January 2027</dd>
+          </div>
+        </dl>
+      </div>
+      <section class="section soft" id="tracks">
+        <div class="container">
+          <div class="head-split">
+            <div>
+              <p class="kicker">6 tracks</p>
+              <h2>Pick one path. Go deep. Become the expert.</h2>
+            </div>
+            <p>
+              We're building a team of specialists. Choose the track you want to
+              master; you can name a second choice too.
+            </p>
+          </div>
+          <ul class="cards">
+            <li class="card">
+              <span class="icon"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5z" /></svg
+              ></span>
               <h3>AI &amp; LLM Engineering</h3>
-              <p>RAG, agents, Claude, pgvector</p>
+              <p>
+                RAG pipelines, agents and assistive AI for real clinical and
+                business workflows.
+              </p>
+              <p class="stack">RAG · Agents · Claude · pgvector</p>
             </li>
-            <li class="tile">
+            <li class="card">
+              <span class="icon"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M8 7l-5 5 5 5M16 7l5 5-5 5" /></svg
+              ></span>
               <h3>Full-Stack Web</h3>
-              <p>Next.js, TypeScript, Node.js</p>
+              <p>
+                Dashboards, APIs and multi-tenant SaaS from database to deploy.
+              </p>
+              <p class="stack">Next.js · TypeScript · Node.js</p>
             </li>
-            <li class="tile">
+            <li class="card">
+              <span class="icon"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="7" y="2" width="10" height="20" rx="2" />
+                  <path d="M11 18h2" /></svg
+              ></span>
               <h3>Mobile Apps</h3>
-              <p>Flutter, React Native</p>
+              <p>
+                Patient and doctor apps that work offline and on everyday
+                phones.
+              </p>
+              <p class="stack">Flutter · React Native</p>
             </li>
-            <li class="tile">
+            <li class="card">
+              <span class="icon"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="6" y="6" width="12" height="12" rx="2" />
+                  <path
+                    d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" /></svg
+              ></span>
               <h3>IoT &amp; Embedded</h3>
-              <p>ESP32, BLE, MQTT</p>
+              <p>
+                Connected health devices that capture vitals in homes and
+                clinics.
+              </p>
+              <p class="stack">ESP32 · BLE · MQTT</p>
             </li>
-            <li class="tile">
+            <li class="card">
+              <span class="icon"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 3a9 9 0 000 18M3 12h18" /></svg
+              ></span>
               <h3>UI/UX &amp; Product Design</h3>
-              <p>Figma, design systems</p>
+              <p>
+                Research, flows and design systems for products people rely on.
+              </p>
+              <p class="stack">Figma · Design systems · Research</p>
             </li>
-            <li class="tile">
+            <li class="card">
+              <span class="icon"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 17l6-6 4 4 6-8" />
+                  <path d="M14 7h6v6" /></svg
+              ></span>
               <h3>DevOps, Cloud &amp; QA</h3>
-              <p>Docker, CI/CD, testing</p>
+              <p>
+                CI/CD, testing and cloud infrastructure that keeps products
+                reliable.
+              </p>
+              <p class="stack">Docker · CI/CD · Testing</p>
+            </li>
+          </ul>
+        </div>
+      </section>
+      <section class="section ink">
+        <div class="container">
+          <p class="kicker">Real work</p>
+          <h2>Build on products people actually use.</h2>
+          <ul class="products">
+            <li>
+              <h3>Healodex</h3>
+              <p>Telehealth and remote patient monitoring platform.</p>
+            </li>
+            <li>
+              <h3>Dr. Healodex</h3>
+              <p>Branded apps and websites for doctors.</p>
+            </li>
+            <li>
+              <h3>BNHS</h3>
+              <p>Doorstep primary care network for rural Bangladesh.</p>
+            </li>
+            <li>
+              <h3>OwnBooks.AI</h3>
+              <p>AI-assisted book writing.</p>
+            </li>
+            <li>
+              <h3>ReplyFlow.AI</h3>
+              <p>An AI agent that replies to comments and DMs.</p>
             </li>
           </ul>
         </div>
       </section>
       <section class="section">
-        <div class="container">
-          <div class="section-head">
-            <span class="eyebrow">Real work</span>
-            <h2>Products interns work on</h2>
+        <div class="container split top">
+          <div>
+            <p class="kicker">What you get</p>
+            <h2>More than a line on your CV.</h2>
+            <ul class="numbered">
+              <li>
+                <span class="index" aria-hidden="true">01</span>
+                <div>
+                  <h3>Mentorship from the Founder &amp; CTO</h3>
+                  <p>Code reviews and direct guidance, every week.</p>
+                </div>
+              </li>
+              <li>
+                <span class="index" aria-hidden="true">02</span>
+                <div>
+                  <h3>Real production code</h3>
+                  <p>
+                    Your work ships to products with real users, not practice
+                    tasks.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <span class="index" aria-hidden="true">03</span>
+                <div>
+                  <h3>A Bangladesh–USA team</h3>
+                  <p>
+                    Work across Dhaka and the US with Propell Softwares, Inc.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <span class="index" aria-hidden="true">04</span>
+                <div>
+                  <h3>Certificate + a path to the core team</h3>
+                  <p>Top performers are invited to join full-time.</p>
+                </div>
+              </li>
+            </ul>
           </div>
-          <ul class="chips">
-            <li>Healodex</li>
-            <li>Dr. Healodex</li>
-            <li>BNHS</li>
-            <li>OwnBooks.AI</li>
-            <li>ReplyFlow.AI</li>
-          </ul>
+          <div class="panel">
+            <p class="kicker">Selection</p>
+            <h2>Three simple steps</h2>
+            <ol class="numbered circles">
+              <li>
+                <span class="num" aria-hidden="true">1</span>
+                <div>
+                  <h3>Apply &amp; take the test</h3>
+                  <p>
+                    By <span data-deadline>31 January 2027</span>. Submit the
+                    form and a 10-question test. We review every application.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <span class="num" aria-hidden="true">2</span>
+                <div>
+                  <h3>Technical chat</h3>
+                  <p>
+                    Within about 2 weeks of the deadline, shortlisted applicants
+                    have a 30-minute online call about a project they built and
+                    their chosen track.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <span class="num" aria-hidden="true">3</span>
+                <div>
+                  <h3>Final meeting &amp; offer</h3>
+                  <p>
+                    Meet the team at our Gulshan-1 office. Selected interns
+                    receive an offer and start date by email.
+                  </p>
+                </div>
+              </li>
+            </ol>
+          </div>
         </div>
       </section>
-      <section class="section bg-alt">
-        <div class="container">
-          <div class="section-head">
-            <span class="eyebrow">What you get</span>
-            <h2>More than a line on your CV</h2>
-          </div>
-          <ul class="grid-2">
-            <li class="tile">
-              <h3>Mentorship</h3>
-              <p>Direct mentorship from our Founder &amp; CTO.</p>
-            </li>
-            <li class="tile">
-              <h3>Real production code</h3>
-              <p>You work on products that people use.</p>
-            </li>
-            <li class="tile">
-              <h3>A Bangladesh–USA team</h3>
-              <p>Learn how a distributed team plans and ships.</p>
-            </li>
-            <li class="tile">
-              <h3>Certificate and a path</h3>
-              <p>Earn a certificate and a path to the core team.</p>
-            </li>
-          </ul>
-        </div>
-      </section>
-      <section class="section">
-        <div class="container">
-          <div class="section-head">
-            <span class="eyebrow">Selection</span>
-            <h2>How selection works</h2>
-          </div>
-          <ol class="grid-3 steps">
-            <li class="tile">
-              <h3>Step 1: Apply &amp; test</h3>
-              <p>
-                By the deadline: submit the form and the 10-question test. We
-                review every application.
-              </p>
-            </li>
-            <li class="tile">
-              <h3>Step 2: Technical chat</h3>
-              <p>
-                Within about 2 weeks of the deadline: shortlisted applicants
-                have a 30-minute online call about a project they built and
-                their chosen track.
-              </p>
-            </li>
-            <li class="tile">
-              <h3>Step 3: Final meeting &amp; offer</h3>
-              <p>
-                Meet the team at our Gulshan-1 office. Selected interns receive
-                an offer and start date by email.
-              </p>
-            </li>
-          </ol>
-        </div>
-      </section>
-      <section class="section bg-alt">
-        <div class="container narrow">
-          <div class="section-head">
-            <span class="eyebrow">FAQ</span>
+      <section class="section flush-top">
+        <div class="container split faq-split">
+          <div>
+            <p class="kicker">FAQ</p>
             <h2>Common questions</h2>
+            <p>
+              Still unsure? Write to
+              <a class="link" href="mailto:hello@inteople.com"
+                >hello@inteople.com</a
+              >.
+            </p>
           </div>
-          <details class="faq">
-            <summary>Is the internship paid?</summary>
-            <p>No. It is unpaid and mentorship-first.</p>
-          </details>
-          <details class="faq">
-            <summary>Can I do it fully remotely?</summary>
-            <p>
-              No. It is hybrid, so you need to be able to work from our
-              Gulshan-1, Dhaka office part of the time.
-            </p>
-          </details>
-          <details class="faq">
-            <summary>Who can apply?</summary>
-            <p>University students and fresh graduates.</p>
-          </details>
-          <details class="faq">
-            <summary>How long is it?</summary>
-            <p>Six months.</p>
-          </details>
-          <details class="faq">
-            <summary>Do I need a GitHub profile?</summary>
-            <p>
-              You need a GitHub link or a portfolio link. Designers can share a
-              portfolio.
-            </p>
-          </details>
-          <details class="faq">
-            <summary>Can I apply for two tracks?</summary>
-            <p>
-              Choose one primary track. You can add an optional second track.
-            </p>
-          </details>
-          <details class="faq">
-            <summary>Is there a test?</summary>
-            <p>
-              Yes. The form has 10 short questions: 5 aptitude and 5 on your
-              primary track.
-            </p>
-          </details>
-          <details class="faq">
-            <summary>Can I apply twice?</summary>
-            <p>No. We accept one application per email address.</p>
-          </details>
+          <div>
+            <details class="faq" open>
+              <summary>Is the internship paid?</summary>
+              <p>No. It is unpaid and mentorship-first.</p>
+            </details>
+            <details class="faq">
+              <summary>Can I do it fully remotely?</summary>
+              <p>
+                No. It is hybrid, so you need to be able to work from our
+                Gulshan-1, Dhaka office part of the time.
+              </p>
+            </details>
+            <details class="faq">
+              <summary>Who can apply?</summary>
+              <p>University students and fresh graduates.</p>
+            </details>
+            <details class="faq">
+              <summary>How long is it?</summary>
+              <p>Six months.</p>
+            </details>
+            <details class="faq">
+              <summary>Do I need a GitHub profile?</summary>
+              <p>
+                You need a GitHub link or a portfolio link. Designers can share
+                a portfolio.
+              </p>
+            </details>
+            <details class="faq">
+              <summary>Can I apply for two tracks?</summary>
+              <p>
+                Choose one primary track. You can add an optional second track.
+              </p>
+            </details>
+            <details class="faq">
+              <summary>Is there a test?</summary>
+              <p>
+                Yes. The form has 10 short questions: 5 aptitude and 5 on your
+                primary track.
+              </p>
+            </details>
+            <details class="faq">
+              <summary>Can I apply twice?</summary>
+              <p>No. We accept one application per email address.</p>
+            </details>
+          </div>
         </div>
       </section>
-      <section class="section" id="apply">
-        <div class="container narrow">
-          <div class="section-head">
-            <span class="eyebrow">Apply</span>
-            <h2>Your application</h2>
-          </div>
-          <p class="deadline">
-            Apply by <strong><time id="deadline">the closing date</time></strong
-            >.
-          </p>
-          <noscript
-            ><p class="form-error">
-              This form needs JavaScript. Email your application to
-              <a href="mailto:hello@inteople.com">hello@inteople.com</a>.
-            </p></noscript
-          >
-          <div class="result" id="closed" hidden>
-            <h3>Applications closed</h3>
-            <p>
-              The deadline for this internship has passed. Follow Inteople on
-              LinkedIn for the next opening.
-            </p>
-          </div>
-          <div class="result" id="success" tabindex="-1" hidden>
-            <h3>Application received</h3>
-            <p>
-              Your reference ID is <strong id="refId"></strong>. Keep it for
-              your records.
-            </p>
-            <p id="mailNote"></p>
-          </div>
-          <form id="applyForm" class="apply-form" method="post" novalidate>
-            <p class="form-intro">
-              Fields marked <span class="req">*</span> are required.
-            </p>
-            <div
-              class="form-error"
-              id="formError"
-              role="alert"
-              tabindex="-1"
-              hidden></div>
-            <fieldset>
-              <legend>About you</legend>
-              <div class="field">
-                <label for="fullName"
-                  >Full name
-                  <span class="req" aria-hidden="true">*</span></label
-                >
-                <input
-                  id="fullName"
-                  name="fullName"
-                  aria-describedby="fullName-error"
-                  required
-                  autocomplete="name"
-                  type="text"
-                  maxlength="80" />
-
-                <p class="error" id="fullName-error"></p>
-              </div>
-              <div class="field">
-                <label for="email"
-                  >Email <span class="req" aria-hidden="true">*</span></label
-                >
-                <input
-                  id="email"
-                  name="email"
-                  aria-describedby="email-error"
-                  required
-                  autocomplete="email"
-                  type="email"
-                  maxlength="120" />
-
-                <p class="error" id="email-error"></p>
-              </div>
-              <div class="field">
-                <label for="phone"
-                  >Phone / WhatsApp
-                  <span class="req" aria-hidden="true">*</span></label
-                >
-                <input
-                  id="phone"
-                  name="phone"
-                  aria-describedby="phone-error"
-                  required
-                  autocomplete="tel"
-                  type="tel"
-                  maxlength="30" />
-
-                <p class="error" id="phone-error"></p>
-              </div>
-              <div class="field">
-                <label for="university"
-                  >University
-                  <span class="req" aria-hidden="true">*</span></label
-                >
-                <input
-                  id="university"
-                  name="university"
-                  aria-describedby="university-error"
-                  required
-                  type="text"
-                  maxlength="120" />
-
-                <p class="error" id="university-error"></p>
-              </div>
-              <div class="field">
-                <label for="degree"
-                  >Degree and current year
-                  <span class="req" aria-hidden="true">*</span></label
-                >
-                <input
-                  id="degree"
-                  name="degree"
-                  aria-describedby="degree-hint degree-error"
-                  required
-                  type="text"
-                  maxlength="120" />
-                <p class="hint" id="degree-hint">
-                  For example: BSc in CSE, 4th year
-                </p>
-                <p class="error" id="degree-error"></p>
-              </div>
-              <div class="field">
-                <label for="graduation"
-                  >Expected graduation
-                  <span class="req" aria-hidden="true">*</span></label
-                >
-                <input
-                  id="graduation"
-                  name="graduation"
-                  aria-describedby="graduation-hint graduation-error"
-                  required
-                  type="text"
-                  maxlength="40" />
-                <p class="hint" id="graduation-hint">
-                  Month and year, or the date you graduated
-                </p>
-                <p class="error" id="graduation-error"></p>
-              </div>
-            </fieldset>
-            <fieldset>
-              <legend>Your track</legend>
-              <div class="field">
-                <label for="primaryTrack"
-                  >Primary track
-                  <span class="req" aria-hidden="true">*</span></label
-                >
-                <select
-                  id="primaryTrack"
-                  name="primaryTrack"
-                  aria-describedby="primaryTrack-error"
-                  required>
-                  <option value="">Choose a track</option>
-                  <option>AI &amp; LLM Engineering</option>
-                  <option>Full-Stack Web</option>
-                  <option>Mobile Apps</option>
-                  <option>IoT &amp; Embedded</option>
-                  <option>UI/UX &amp; Product Design</option>
-                  <option>DevOps, Cloud &amp; QA</option>
-                </select>
-
-                <p class="error" id="primaryTrack-error"></p>
-              </div>
-              <div class="field">
-                <label for="secondTrack"
-                  >Second track <span class="opt">(optional)</span></label
-                >
-                <select
-                  id="secondTrack"
-                  name="secondTrack"
-                  aria-describedby="secondTrack-error">
-                  <option value="">None</option>
-                  <option>AI &amp; LLM Engineering</option>
-                  <option>Full-Stack Web</option>
-                  <option>Mobile Apps</option>
-                  <option>IoT &amp; Embedded</option>
-                  <option>UI/UX &amp; Product Design</option>
-                  <option>DevOps, Cloud &amp; QA</option>
-                </select>
-
-                <p class="error" id="secondTrack-error"></p>
-              </div>
-            </fieldset>
-            <fieldset>
-              <legend>Your work</legend>
-              <div class="field">
-                <label for="github"
-                  >GitHub URL
-                  <span class="opt">(one of these required)</span></label
-                >
-                <input
-                  id="github"
-                  name="github"
-                  aria-describedby="github-hint github-error"
-                  inputmode="url"
-                  type="text"
-                  maxlength="200" />
-                <p class="hint" id="github-hint">
-                  Add GitHub, a portfolio, or both.
-                </p>
-                <p class="error" id="github-error"></p>
-              </div>
-              <div class="field">
-                <label for="portfolio"
-                  >Portfolio URL
-                  <span class="opt">(one of these required)</span></label
-                >
-                <input
-                  id="portfolio"
-                  name="portfolio"
-                  aria-describedby="portfolio-error"
-                  inputmode="url"
-                  type="text"
-                  maxlength="200" />
-
-                <p class="error" id="portfolio-error"></p>
-              </div>
-              <div class="field">
-                <label for="linkedin"
-                  >LinkedIn URL <span class="opt">(optional)</span></label
-                >
-                <input
-                  id="linkedin"
-                  name="linkedin"
-                  aria-describedby="linkedin-error"
-                  inputmode="url"
-                  type="text"
-                  maxlength="200" />
-
-                <p class="error" id="linkedin-error"></p>
-              </div>
-              <div class="field">
-                <label for="cv"
-                  >CV <span class="req" aria-hidden="true">*</span></label
-                >
-                <input
-                  id="cv"
-                  name="cv"
-                  aria-describedby="cv-hint cv-error"
-                  required
-                  accept="application/pdf,.pdf"
-                  type="file" />
-                <p class="hint" id="cv-hint">
-                  PDF only, up to 5 MB. Stored privately.
-                </p>
-                <p class="error" id="cv-error"></p>
-              </div>
-              <div class="field wide">
-                <label for="project"
-                  >A project you built and what you did on it
-                  <span class="req" aria-hidden="true">*</span></label
-                >
-                <textarea
-                  id="project"
-                  name="project"
-                  aria-describedby="project-hint project-error"
-                  required
-                  rows="5"
-                  maxlength="800"></textarea>
-                <p class="hint" id="project-hint">Up to 800 characters</p>
-                <p class="error" id="project-error"></p>
-              </div>
-              <div class="field wide">
-                <label for="why"
-                  >Why this track?
-                  <span class="req" aria-hidden="true">*</span></label
-                >
-                <textarea
-                  id="why"
-                  name="why"
-                  aria-describedby="why-hint why-error"
-                  required
-                  rows="5"
-                  maxlength="500"></textarea>
-                <p class="hint" id="why-hint">Up to 500 characters</p>
-                <p class="error" id="why-error"></p>
-              </div>
-              <div class="field">
-                <label for="startDate"
-                  >Earliest start date
-                  <span class="req" aria-hidden="true">*</span></label
-                >
-                <input
-                  id="startDate"
-                  name="startDate"
-                  aria-describedby="startDate-error"
-                  required
-                  type="date" />
-
-                <p class="error" id="startDate-error"></p>
-              </div>
-              <div class="field">
-                <label for="source"
-                  >How did you hear about us?
-                  <span class="opt">(optional)</span></label
-                >
-                <select
-                  id="source"
-                  name="source"
-                  aria-describedby="source-error">
-                  <option value="">Choose one</option>
-                  <option>LinkedIn</option>
-                  <option>Facebook</option>
-                  <option>Friend</option>
-                  <option>University</option>
-                  <option>Other</option>
-                </select>
-
-                <p class="error" id="source-error"></p>
-              </div>
-            </fieldset>
-            <fieldset>
-              <legend>Your photos</legend>
-              <div class="field">
-                <label for="photo"
-                  >Profile photo (for your intern ID card)
-                  <span class="opt">(optional)</span></label
-                >
-                <input
-                  id="photo"
-                  name="photo"
-                  aria-describedby="photo-hint photo-error"
-                  accept="image/jpeg,image/png"
-                  type="file" />
-                <p class="hint" id="photo-hint">
-                  A clear headshot – not a photo of your national ID. JPG or
-                  PNG.
-                </p>
-                <p class="error" id="photo-error"></p>
-              </div>
-              <div class="field">
-                <label for="poster"
-                  >Poster-size photo <span class="opt">(optional)</span></label
-                >
-                <input
-                  id="poster"
-                  name="poster"
-                  aria-describedby="poster-hint poster-error"
-                  accept="image/jpeg,image/png"
-                  type="file" />
-                <p class="hint" id="poster-hint">
-                  A high-resolution portrait. If you are selected, we may use it
-                  on announcement posters.
-                </p>
-                <p class="error" id="poster-error"></p>
-              </div>
-            </fieldset>
-            <div class="quiz">
-              <h3>Short test</h3>
-              <p class="hint">
-                10 questions: 5 aptitude and 5 on your primary track. Answer on
-                your own.
+      <section class="section soft" id="apply">
+        <div class="container split apply">
+          <div>
+            <p class="kicker">Apply</p>
+            <h2>Start your application</h2>
+            <div class="ready">
+              <h3>Have these ready</h3>
+              <ul>
+                <li>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 12l5 5L20 7" /></svg
+                  >CV as PDF (max 5 MB)
+                </li>
+                <li>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 12l5 5L20 7" /></svg
+                  >GitHub or portfolio link
+                </li>
+                <li>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 12l5 5L20 7" /></svg
+                  >A project you're proud of
+                </li>
+                <li>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 12l5 5L20 7" /></svg
+                  >About 15 minutes, including the test
+                </li>
+              </ul>
+              <p class="deadline">
+                Closes
+                <strong><time id="deadline">31 January 2027</time></strong>
               </p>
-              <div id="quiz">
-                <p class="hint">
-                  Choose a primary track above to see the questions.
-                </p>
-              </div>
             </div>
-            <div class="field wide">
-              <div class="check">
-                <input
-                  type="checkbox"
-                  id="acknowledge"
-                  name="acknowledge"
-                  required
-                  aria-describedby="acknowledge-error" />
-                <label for="acknowledge"
-                  >I understand this is a 6-month, unpaid, hybrid internship in
-                  Gulshan-1, Dhaka.
-                  <span class="req" aria-hidden="true">*</span></label
-                >
-              </div>
-              <p class="error" id="acknowledge-error"></p>
+          </div>
+          <div>
+            <noscript
+              ><p class="form-error">
+                This form needs JavaScript. Email your application to
+                <a href="mailto:hello@inteople.com">hello@inteople.com</a>.
+              </p></noscript
+            >
+            <div class="result" id="closed" hidden>
+              <h3>Applications closed</h3>
+              <p>
+                The deadline for this internship has passed. Follow Inteople on
+                LinkedIn for the next opening.
+              </p>
             </div>
-            <div class="field wide">
-              <div class="check">
-                <input
-                  type="checkbox"
-                  id="consent"
-                  name="consent"
-                  required
-                  aria-describedby="consent-error" />
-                <label for="consent"
-                  >I consent to Inteople storing my data for recruitment.
-                  <a href="/careers/privacy/" target="_blank"
-                    >Read the privacy note</a
-                  >. <span class="req" aria-hidden="true">*</span></label
-                >
-              </div>
-              <p class="error" id="consent-error"></p>
+            <div class="result" id="success" tabindex="-1" hidden>
+              <h3>Application received</h3>
+              <p>
+                Your reference ID is <strong id="refId"></strong>. Keep it for
+                your records.
+              </p>
+              <p id="mailNote"></p>
             </div>
-            <div class="hp" aria-hidden="true">
-              <label for="company_website">Leave this empty</label>
-              <input
-                type="text"
-                id="company_website"
-                name="company_website"
+            <form id="applyForm" class="apply-form" method="post" novalidate>
+              <p class="form-intro">
+                Fields marked <span class="req">*</span> are required.
+              </p>
+              <div
+                class="form-error"
+                id="formError"
+                role="alert"
                 tabindex="-1"
-                autocomplete="off" />
-            </div>
-            <div id="turnstile"></div>
-            <button type="submit" class="btn btn-primary btn-lg" id="submitBtn">
-              Submit application
-            </button>
-          </form>
+                hidden></div>
+              <nav class="progress" aria-label="Application steps">
+                <ol>
+                  <li>
+                    <a href="#step-about" aria-current="step"
+                      ><b>1</b> <span>About you</span></a
+                    >
+                  </li>
+                  <li>
+                    <a href="#step-track"><b>2</b> <span>Track</span></a>
+                  </li>
+                  <li>
+                    <a href="#step-work"><b>3</b> <span>Your work</span></a>
+                  </li>
+                  <li>
+                    <a href="#step-test"><b>4</b> <span>Test</span></a>
+                  </li>
+                </ol>
+              </nav>
+              <fieldset id="step-about">
+                <legend>
+                  <span class="num" aria-hidden="true">1</span> About you
+                </legend>
+                <div class="field">
+                  <label for="fullName"
+                    >Full name
+                    <span class="req" aria-hidden="true">*</span></label
+                  >
+                  <input
+                    id="fullName"
+                    name="fullName"
+                    aria-describedby="fullName-error"
+                    required
+                    autocomplete="name"
+                    type="text"
+                    maxlength="80" />
+
+                  <p class="error" id="fullName-error"></p>
+                </div>
+                <div class="field">
+                  <label for="email"
+                    >Email <span class="req" aria-hidden="true">*</span></label
+                  >
+                  <input
+                    id="email"
+                    name="email"
+                    aria-describedby="email-error"
+                    required
+                    autocomplete="email"
+                    type="email"
+                    maxlength="120" />
+
+                  <p class="error" id="email-error"></p>
+                </div>
+                <div class="field">
+                  <label for="phone"
+                    >Phone / WhatsApp
+                    <span class="req" aria-hidden="true">*</span></label
+                  >
+                  <input
+                    id="phone"
+                    name="phone"
+                    aria-describedby="phone-error"
+                    required
+                    autocomplete="tel"
+                    type="tel"
+                    maxlength="30" />
+
+                  <p class="error" id="phone-error"></p>
+                </div>
+                <div class="field">
+                  <label for="university"
+                    >University
+                    <span class="req" aria-hidden="true">*</span></label
+                  >
+                  <input
+                    id="university"
+                    name="university"
+                    aria-describedby="university-error"
+                    required
+                    type="text"
+                    maxlength="120" />
+
+                  <p class="error" id="university-error"></p>
+                </div>
+                <div class="field">
+                  <label for="degree"
+                    >Degree and current year
+                    <span class="req" aria-hidden="true">*</span></label
+                  >
+                  <input
+                    id="degree"
+                    name="degree"
+                    aria-describedby="degree-hint degree-error"
+                    required
+                    type="text"
+                    maxlength="120" />
+                  <p class="hint" id="degree-hint">
+                    For example: BSc in CSE, 4th year
+                  </p>
+                  <p class="error" id="degree-error"></p>
+                </div>
+                <div class="field">
+                  <label for="graduation"
+                    >Expected graduation
+                    <span class="req" aria-hidden="true">*</span></label
+                  >
+                  <input
+                    id="graduation"
+                    name="graduation"
+                    aria-describedby="graduation-hint graduation-error"
+                    required
+                    type="text"
+                    maxlength="40" />
+                  <p class="hint" id="graduation-hint">
+                    Month and year, or the date you graduated
+                  </p>
+                  <p class="error" id="graduation-error"></p>
+                </div>
+              </fieldset>
+              <fieldset id="step-track">
+                <legend>
+                  <span class="num" aria-hidden="true">2</span> Your track
+                </legend>
+                <div class="field">
+                  <label for="primaryTrack"
+                    >Primary track
+                    <span class="req" aria-hidden="true">*</span></label
+                  >
+                  <select
+                    id="primaryTrack"
+                    name="primaryTrack"
+                    aria-describedby="primaryTrack-error"
+                    required>
+                    <option value="">Choose a track</option>
+                    <option>AI &amp; LLM Engineering</option>
+                    <option>Full-Stack Web</option>
+                    <option>Mobile Apps</option>
+                    <option>IoT &amp; Embedded</option>
+                    <option>UI/UX &amp; Product Design</option>
+                    <option>DevOps, Cloud &amp; QA</option>
+                  </select>
+
+                  <p class="error" id="primaryTrack-error"></p>
+                </div>
+                <div class="field">
+                  <label for="secondTrack"
+                    >Second track <span class="opt">(optional)</span></label
+                  >
+                  <select
+                    id="secondTrack"
+                    name="secondTrack"
+                    aria-describedby="secondTrack-error">
+                    <option value="">None</option>
+                    <option>AI &amp; LLM Engineering</option>
+                    <option>Full-Stack Web</option>
+                    <option>Mobile Apps</option>
+                    <option>IoT &amp; Embedded</option>
+                    <option>UI/UX &amp; Product Design</option>
+                    <option>DevOps, Cloud &amp; QA</option>
+                  </select>
+
+                  <p class="error" id="secondTrack-error"></p>
+                </div>
+              </fieldset>
+              <fieldset id="step-work">
+                <legend>
+                  <span class="num" aria-hidden="true">3</span> Your work
+                </legend>
+                <div class="field">
+                  <label for="github"
+                    >GitHub URL
+                    <span class="opt">(one of these required)</span></label
+                  >
+                  <input
+                    id="github"
+                    name="github"
+                    aria-describedby="github-hint github-error"
+                    inputmode="url"
+                    type="text"
+                    maxlength="200" />
+                  <p class="hint" id="github-hint">
+                    Add GitHub, a portfolio, or both.
+                  </p>
+                  <p class="error" id="github-error"></p>
+                </div>
+                <div class="field">
+                  <label for="portfolio"
+                    >Portfolio URL
+                    <span class="opt">(one of these required)</span></label
+                  >
+                  <input
+                    id="portfolio"
+                    name="portfolio"
+                    aria-describedby="portfolio-error"
+                    inputmode="url"
+                    type="text"
+                    maxlength="200" />
+
+                  <p class="error" id="portfolio-error"></p>
+                </div>
+                <div class="field">
+                  <label for="linkedin"
+                    >LinkedIn URL <span class="opt">(optional)</span></label
+                  >
+                  <input
+                    id="linkedin"
+                    name="linkedin"
+                    aria-describedby="linkedin-error"
+                    inputmode="url"
+                    type="text"
+                    maxlength="200" />
+
+                  <p class="error" id="linkedin-error"></p>
+                </div>
+                <div class="field">
+                  <label for="cv"
+                    >CV <span class="req" aria-hidden="true">*</span></label
+                  >
+                  <input
+                    id="cv"
+                    name="cv"
+                    aria-describedby="cv-hint cv-error"
+                    required
+                    accept="application/pdf,.pdf"
+                    type="file" />
+                  <p class="hint" id="cv-hint">
+                    PDF only, up to 5 MB. Stored privately.
+                  </p>
+                  <p class="error" id="cv-error"></p>
+                </div>
+                <div class="field wide">
+                  <label for="project"
+                    >A project you built and what you did on it
+                    <span class="req" aria-hidden="true">*</span></label
+                  >
+                  <textarea
+                    id="project"
+                    name="project"
+                    aria-describedby="project-hint project-error"
+                    required
+                    rows="5"
+                    maxlength="800"></textarea>
+                  <p class="hint" id="project-hint">Up to 800 characters</p>
+                  <p class="error" id="project-error"></p>
+                </div>
+                <div class="field wide">
+                  <label for="why"
+                    >Why this track?
+                    <span class="req" aria-hidden="true">*</span></label
+                  >
+                  <textarea
+                    id="why"
+                    name="why"
+                    aria-describedby="why-hint why-error"
+                    required
+                    rows="5"
+                    maxlength="500"></textarea>
+                  <p class="hint" id="why-hint">Up to 500 characters</p>
+                  <p class="error" id="why-error"></p>
+                </div>
+                <div class="field">
+                  <label for="startDate"
+                    >Earliest start date
+                    <span class="req" aria-hidden="true">*</span></label
+                  >
+                  <input
+                    id="startDate"
+                    name="startDate"
+                    aria-describedby="startDate-error"
+                    required
+                    type="date" />
+
+                  <p class="error" id="startDate-error"></p>
+                </div>
+                <div class="field">
+                  <label for="source"
+                    >How did you hear about us?
+                    <span class="opt">(optional)</span></label
+                  >
+                  <select
+                    id="source"
+                    name="source"
+                    aria-describedby="source-error">
+                    <option value="">Choose one</option>
+                    <option>LinkedIn</option>
+                    <option>Facebook</option>
+                    <option>Friend</option>
+                    <option>University</option>
+                    <option>Other</option>
+                  </select>
+
+                  <p class="error" id="source-error"></p>
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Your photos</legend>
+                <div class="field">
+                  <label for="photo"
+                    >Profile photo (for your intern ID card)
+                    <span class="opt">(optional)</span></label
+                  >
+                  <input
+                    id="photo"
+                    name="photo"
+                    aria-describedby="photo-hint photo-error"
+                    accept="image/jpeg,image/png"
+                    type="file" />
+                  <p class="hint" id="photo-hint">
+                    A clear headshot – not a photo of your national ID. JPG or
+                    PNG.
+                  </p>
+                  <p class="error" id="photo-error"></p>
+                </div>
+                <div class="field">
+                  <label for="poster"
+                    >Poster-size photo
+                    <span class="opt">(optional)</span></label
+                  >
+                  <input
+                    id="poster"
+                    name="poster"
+                    aria-describedby="poster-hint poster-error"
+                    accept="image/jpeg,image/png"
+                    type="file" />
+                  <p class="hint" id="poster-hint">
+                    A high-resolution portrait. If you are selected, we may use
+                    it on announcement posters.
+                  </p>
+                  <p class="error" id="poster-error"></p>
+                </div>
+              </fieldset>
+              <div class="quiz" id="step-test">
+                <h3>
+                  <span class="num" aria-hidden="true">4</span> Short test
+                </h3>
+                <p class="hint">
+                  10 questions: 5 aptitude and 5 on your primary track. Answer
+                  on your own.
+                </p>
+                <div id="quiz">
+                  <p class="hint">
+                    Choose a primary track above to see the questions.
+                  </p>
+                </div>
+              </div>
+              <div class="field wide">
+                <div class="check">
+                  <input
+                    type="checkbox"
+                    id="acknowledge"
+                    name="acknowledge"
+                    required
+                    aria-describedby="acknowledge-error" />
+                  <label for="acknowledge"
+                    >I understand this is a 6-month, unpaid, hybrid internship
+                    in Gulshan-1, Dhaka.
+                    <span class="req" aria-hidden="true">*</span></label
+                  >
+                </div>
+                <p class="error" id="acknowledge-error"></p>
+              </div>
+              <div class="field wide">
+                <div class="check">
+                  <input
+                    type="checkbox"
+                    id="consent"
+                    name="consent"
+                    required
+                    aria-describedby="consent-error" />
+                  <label for="consent"
+                    >I consent to Inteople storing my data for recruitment.
+                    <a href="/careers/privacy/" target="_blank"
+                      >Read the privacy note</a
+                    >. <span class="req" aria-hidden="true">*</span></label
+                  >
+                </div>
+                <p class="error" id="consent-error"></p>
+              </div>
+              <div class="hp" aria-hidden="true">
+                <label for="company_website">Leave this empty</label>
+                <input
+                  type="text"
+                  id="company_website"
+                  name="company_website"
+                  tabindex="-1"
+                  autocomplete="off" />
+              </div>
+              <div id="turnstile"></div>
+              <button
+                type="submit"
+                class="btn btn-primary btn-lg"
+                id="submitBtn">
+                Submit application
+              </button>
+            </form>
+          </div>
         </div>
       </section>
     </main>
@@ -786,5 +1000,6 @@
     </footer>
     <script src="/assets/scripts/home.js" defer></script>
     <script type="module" src="/careers/apply.js"></script>
+    <script type="module" src="/careers/page.js"></script>
   </body>
 </html>
