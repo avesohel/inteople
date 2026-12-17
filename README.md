@@ -177,6 +177,40 @@ via `fetch()` with a honeypot; falls back to `mailto:` if the call fails or no k
 
 ---
 
+## How to manage applications
+
+No coding needed.
+
+**Where they are.** Applications, CVs and photos are stored in Netlify Blobs, inside the `inteople`
+project on Netlify. They are private. Email is only a notification: if it fails, the application is
+still saved.
+
+**View and download.**
+
+1. Open <https://inteople.com/api/admin/export>.
+2. Type any username and the admin password (`ADMIN_PASSWORD`).
+3. A spreadsheet file (CSV) downloads. Open it in Excel or Google Sheets. One row is one applicant.
+4. Click `cvLink`, `photoLink` or `posterPhotoLink` to download a file. These links work for one
+   hour. If they stop working, download the spreadsheet again.
+
+**Keep a backup.** There is no automatic backup. Once a week, download the spreadsheet and the files
+and save them somewhere private. Do not share the spreadsheet publicly; it holds personal data.
+
+**Look in Netlify (rarely needed).** Open <https://app.netlify.com/projects/inteople>, then
+**Data & Storage → Blobs → `careers-2027`**. `application/` holds the form answers; `cv/`, `photo/`
+and `poster/` hold the files, named by reference ID.
+
+**Change the deadline.**
+
+1. On GitHub, open `careers/config.js` and click the pencil icon.
+2. Change the date in the `deadline:` line. Keep the format `2027-01-31T23:59:59+06:00`.
+3. Commit the change to `master`. The site updates in a few minutes.
+
+**Close applications now.** Change the deadline to yesterday's date, the same way. The page shows
+"Applications closed". To reopen, set a future date.
+
+---
+
 ## Careers and applications
 
 `/careers/` lists open roles, `/careers/internship-2027/` holds the form, and `/intern` is the short
@@ -200,13 +234,7 @@ private Netlify Blobs store and send email through Resend.
 correct option, counted from 0) per question in file order. If you add or reorder questions, update
 the key. Scores appear in the notification email and the CSV, never to the applicant.
 
-**Change the deadline:** edit `deadline` in [`careers/config.js`](careers/config.js) and push. The
-page and the server both read it.
-
-**View or export applications:** open `https://inteople.com/api/admin/export`, enter any username
-and `ADMIN_PASSWORD`. You get a CSV with download links for each CV and photo. The links work without the password and
-expire after one hour; export again for fresh ones. Test submissions from deploy
-previews and `netlify dev` are kept in a separate store.
+Viewing, exporting and the deadline are covered in _How to manage applications_ above.
 
 **Delete an application** (privacy requests, or to let someone re-apply): in Netlify → Blobs →
 `careers-2027`, delete the `application/…` entry and the `cv/`, `photo/` and `poster/` entries for that reference.
@@ -214,10 +242,8 @@ previews and `netlify dev` are kept in a separate store.
 **Email limit:** Resend's free plan sends 100 emails a day, about 50 applications. A failed email
 never loses an application; the CSV shows which emails went out.
 
-**Before posting:** fill in the three "How selection works" placeholders in
-`careers/internship-2027/index.html`, and replace
-`careers/internship-2027/og-poster-PLACEHOLDER.png` with your 1200×630 image (if you rename it or
-use 1080×1350, update the `og:image` tags in both careers pages).
+**Before posting:** replace `careers/internship-2027/og-poster-PLACEHOLDER.png` with your 1200×630
+image (if you rename it or use 1080×1350, update the `og:image` tags in both careers pages).
 
 **Run locally:** `npm install`, then `netlify dev`.
 
