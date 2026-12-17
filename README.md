@@ -239,7 +239,7 @@ Viewing, exporting and the deadline are covered in _How to manage applications_ 
 **Delete an application** (privacy requests, or to let someone re-apply): in Netlify → Blobs →
 `careers-2027`, delete the `application/…` entry and the `cv/`, `photo/` and `poster/` entries for that reference.
 
-**Email limit:** the Resend account is shared with iPropelPeople (OTP emails), so both use the same
+**Email limit:** the Resend account is shared with another of our apps, so both use the same
 quota. Resend's free plan sends 100 emails a day, about 50 applications. A failed email
 never loses an application; the CSV shows which emails went out.
 
