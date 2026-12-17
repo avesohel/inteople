@@ -82,8 +82,8 @@ export async function sendApplicationEmails(record, origin) {
       "",
       `CV (password needed): ${origin}/api/admin/cv?ref=${record.ref}`,
       record.hasPhoto
-        ? `ID photo: ${origin}/api/admin/photo?ref=${record.ref}`
-        : "ID photo: not provided",
+        ? `Profile photo: ${origin}/api/admin/photo?ref=${record.ref}`
+        : "Profile photo: not provided",
       record.hasPoster
         ? `Poster photo: ${origin}/api/admin/poster?ref=${record.ref}`
         : "Poster photo: not provided",

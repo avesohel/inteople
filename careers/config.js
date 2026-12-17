@@ -18,7 +18,7 @@ export const CAREERS = {
   // Photos are resized to JPEG in the browser before upload.
   photos: {
     photo: {
-      label: "ID card photo",
+      label: "profile photo",
       maxSide: 900,
       minSide: 400,
       maxBytes: 1024 * 1024,
