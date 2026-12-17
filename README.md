@@ -224,7 +224,7 @@ private Netlify Blobs store and send email through Resend.
 | ---------------------- | -------------------------------------------------------------- |
 | `RESEND_API_KEY`       | Sends both emails. Restrict it to `mail.inteople.com`.         |
 | `CAREERS_FROM_EMAIL`   | From address. Default `careers@mail.inteople.com`.             |
-| `APPLICATIONS_TO`      | Notification inbox. Default `hello@inteople.com`.              |
+| `CAREERS_ADMIN_EMAILS` | Notification inboxes, comma-separated. Default: hello@ only.   |
 | `ADMIN_PASSWORD`       | Protects export and CV downloads. 12+ characters, or disabled. |
 | `TURNSTILE_SITE_KEY`   | Cloudflare Turnstile widget. Optional, set both or neither.    |
 | `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile verification.                             |

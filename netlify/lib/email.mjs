@@ -24,7 +24,12 @@ async function send(message) {
 
 /** Sends both emails. Never throws: the application is already saved. */
 export async function sendApplicationEmails(record, origin) {
-  const inbox = process.env.APPLICATIONS_TO || "hello@inteople.com";
+  // Comma-separated list in CAREERS_ADMIN_EMAILS.
+  const listed = (process.env.CAREERS_ADMIN_EMAILS || "")
+    .split(",")
+    .map((address) => address.trim())
+    .filter(Boolean);
+  const admins = listed.length ? listed : ["hello@inteople.com"];
 
   // Anything outside production is a test.
   const tag = record.environment === "production" ? "" : "[TEST] ";
@@ -48,7 +53,7 @@ export async function sendApplicationEmails(record, origin) {
   };
 
   const notification = {
-    to: inbox,
+    to: admins,
     reply_to: record.email,
     subject: `${tag}New internship application: ${record.fullName} (${record.primaryTrack})`,
     text: [
