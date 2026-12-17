@@ -4,7 +4,8 @@ The website for **Inteople** — a parent technology company that engineers inte
 platforms, AI products and connected ecosystems, and builds and operates its own ventures across
 healthtech, edtech, fintech and IoT.
 
-It is a **static site**: plain HTML, CSS and vanilla JavaScript with **no build step**. Push to
+It is a **static site**: plain HTML, CSS and vanilla JavaScript with **no build step** (plus two
+Netlify Functions for careers applications). Push to
 the default branch and Netlify deploys automatically (`publish = "."`).
 
 > **Key mental model:** because `publish = "."`, **a folder's path _is_ its public URL**, and all
@@ -22,6 +23,8 @@ inteople/
 │
 │   ── Main site pages (each folder = its public URL) ──
 ├── company/about/          # /company/about/
+├── careers/                # /careers/ (+ internship-2027, privacy)
+├── netlify/                # Functions for the application form (not served)
 ├── services/               # /services/  (+ ai-ml, software-engineering, iot-embedded, cloud)
 ├── products/               # /products/  (+ healodex, edunation, replyflow, pallishokti)
 ├── work/                   # /work/      (+ per-case-study folders)
@@ -171,6 +174,52 @@ The v1 homepage form emails inquiries via **[Web3Forms](https://web3forms.com)**
 
 The key is safe in client-side code (it only allows sending **to** your verified inbox). Submits
 via `fetch()` with a honeypot; falls back to `mailto:` if the call fails or no key is set.
+
+---
+
+## Careers and applications
+
+`/careers/` lists open roles, `/careers/internship-2027/` holds the form, and `/intern` is the short
+link (301, keeps UTM tags). Netlify Functions in `netlify/functions/` save applications and CVs to a
+private Netlify Blobs store and send email through Resend.
+
+**Environment variables** (Netlify → Site configuration → Environment variables; see
+[`.env.example`](.env.example)). Redeploy after changing them.
+
+| Variable               | Purpose                                                        |
+| ---------------------- | -------------------------------------------------------------- |
+| `RESEND_API_KEY`       | Sends both emails. Verify the sending domain in Resend.        |
+| `MAIL_FROM`            | From address. Default `careers@inteople.com`.                  |
+| `APPLICATIONS_TO`      | Notification inbox. Default `hello@inteople.com`.              |
+| `ADMIN_PASSWORD`       | Protects export and CV downloads. 12+ characters, or disabled. |
+| `TURNSTILE_SITE_KEY`   | Cloudflare Turnstile widget. Optional, set both or neither.    |
+| `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile verification.                             |
+| `QUIZ_ANSWER_KEY`      | Scores the screening test. Secret, never commit it.            |
+
+**Screening test:** questions are in `netlify/lib/quiz.mjs`. `QUIZ_ANSWER_KEY` holds one digit (the
+correct option, counted from 0) per question in file order. If you add or reorder questions, update
+the key. Scores appear in the notification email and the CSV, never to the applicant.
+
+**Change the deadline:** edit `deadline` in [`careers/config.js`](careers/config.js) and push. The
+page and the server both read it.
+
+**View or export applications:** open `https://inteople.com/api/admin/export`, enter any username
+and `ADMIN_PASSWORD`. You get a CSV with download links for each CV and photo. The links work without the password and
+expire after one hour; export again for fresh ones. Test submissions from deploy
+previews and `netlify dev` are kept in a separate store.
+
+**Delete an application** (privacy requests, or to let someone re-apply): in Netlify → Blobs →
+`careers-2027`, delete the `application/…` entry and the `cv/`, `photo/` and `poster/` entries for that reference.
+
+**Email limit:** Resend's free plan sends 100 emails a day, about 50 applications. A failed email
+never loses an application; the CSV shows which emails went out.
+
+**Before posting:** fill in the three "How selection works" placeholders in
+`careers/internship-2027/index.html`, and replace
+`careers/internship-2027/og-poster-PLACEHOLDER.png` with your 1200×630 image (if you rename it or
+use 1080×1350, update the `og:image` tags in both careers pages).
+
+**Run locally:** `npm install`, then `netlify dev`.
 
 ---
 

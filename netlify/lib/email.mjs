@@ -1,0 +1,98 @@
+/* Plain-text mail through Resend. Text only, so applicant input is never HTML. */
+
+async function send(message) {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) throw new Error("RESEND_API_KEY is not set");
+
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${key}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: process.env.MAIL_FROM || "Inteople Careers <careers@inteople.com>",
+      ...message,
+    }),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok)
+    throw new Error(`Resend ${response.status}: ${await response.text()}`);
+}
+
+/** Sends both emails. Never throws: the application is already saved. */
+export async function sendApplicationEmails(record, origin) {
+  const inbox = process.env.APPLICATIONS_TO || "hello@inteople.com";
+
+  // Anything outside production is a test.
+  const tag = record.environment === "production" ? "" : "[TEST] ";
+
+  const confirmation = {
+    to: record.email,
+    reply_to: inbox,
+    subject: `${tag}We received your application (${record.ref})`,
+    text: [
+      `Hi ${record.fullName},`,
+      "",
+      "Thank you for applying to the Inteople Software Engineering Internship 2027.",
+      `Your reference ID is ${record.ref}.`,
+      `Track: ${record.primaryTrack}`,
+      "",
+      "We will contact you about the next step.",
+      "",
+      "Inteople",
+      "https://inteople.com/careers/internship-2027/",
+    ].join("\n"),
+  };
+
+  const notification = {
+    to: inbox,
+    reply_to: record.email,
+    subject: `${tag}New internship application: ${record.fullName} (${record.primaryTrack})`,
+    text: [
+      `Reference: ${record.ref}`,
+      `Name: ${record.fullName}`,
+      `Email: ${record.email}`,
+      `Phone: ${record.phone}`,
+      `University: ${record.university}`,
+      `Degree and year: ${record.degree}`,
+      `Graduation: ${record.graduation}`,
+      `Track: ${record.primaryTrack}`,
+      `Second track: ${record.secondTrack || "-"}`,
+      `GitHub: ${record.github || "-"}`,
+      `LinkedIn: ${record.linkedin || "-"}`,
+      `Portfolio: ${record.portfolio || "-"}`,
+      `Earliest start: ${record.startDate}`,
+      "",
+      `Aptitude: ${record.aptitudeScore || "not scored"}`,
+      `Track questions: ${record.trackScore || "not scored"}`,
+      "",
+      "Project:",
+      record.project,
+      "",
+      "Why this track:",
+      record.why,
+      "",
+      `CV (password needed): ${origin}/api/admin/cv?ref=${record.ref}`,
+      record.hasPhoto
+        ? `ID photo: ${origin}/api/admin/photo?ref=${record.ref}`
+        : "ID photo: not provided",
+      record.hasPoster
+        ? `Poster photo: ${origin}/api/admin/poster?ref=${record.ref}`
+        : "Poster photo: not provided",
+    ].join("\n"),
+  };
+
+  const [applicant, team] = await Promise.allSettled([
+    send(confirmation),
+    send(notification),
+  ]);
+  for (const result of [applicant, team])
+    if (result.status === "rejected")
+      console.error("Email failed:", result.reason.message);
+
+  return {
+    applicant: applicant.status === "fulfilled",
+    team: team.status === "fulfilled",
+  };
+}

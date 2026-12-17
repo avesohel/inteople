@@ -10,5 +10,7 @@ site.webmanifest
 
 # Dependencies & build artifacts.
 node_modules/
+.netlify/
+deno.lock
 dist/
 .cache/
