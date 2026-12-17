@@ -243,8 +243,8 @@ Viewing, exporting and the deadline are covered in _How to manage applications_ 
 quota. Resend's free plan sends 100 emails a day, about 50 applications. A failed email
 never loses an application; the CSV shows which emails went out.
 
-**Before posting:** replace `careers/internship-2027/og-poster-PLACEHOLDER.png` with your 1200×630
-image (if you rename it or use 1080×1350, update the `og:image` tags in both careers pages).
+**Share images** (in `careers/internship-2027/`): `og-card.png` (1200×630) is the link preview on
+LinkedIn and Facebook; `og-poster.png` (1080×1350) is the full poster to upload with a post.
 
 **Run locally:** `npm install`, then `netlify dev`.
 
