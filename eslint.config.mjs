@@ -10,7 +10,13 @@ import globals from "globals";
 export default [
   // Never lint legacy or vendored code.
   {
-    ignores: ["archive/**", "**/vendor/**", "node_modules/**", "dist/**"],
+    ignores: [
+      "archive/**",
+      "**/vendor/**",
+      "node_modules/**",
+      "dist/**",
+      ".netlify/**",
+    ],
   },
 
   js.configs.recommended,
@@ -36,6 +42,12 @@ export default [
       "no-var": "off", // ES5 style is intentional here.
       "no-console": ["warn", { allow: ["warn", "error"] }],
     },
+  },
+
+  // Careers pages use ES modules so the browser and functions share rules.
+  {
+    files: ["careers/**/*.js"],
+    languageOptions: { ecmaVersion: 2022, sourceType: "module" },
   },
 
   // Node tooling scripts (ESM).

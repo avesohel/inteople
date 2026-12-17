@@ -4,7 +4,8 @@ The website for **Inteople** — a parent technology company that engineers inte
 platforms, AI products and connected ecosystems, and builds and operates its own ventures across
 healthtech, edtech, fintech and IoT.
 
-It is a **static site**: plain HTML, CSS and vanilla JavaScript with **no build step**. Push to
+It is a **static site**: plain HTML, CSS and vanilla JavaScript with **no build step** (plus two
+Netlify Functions for careers applications). Push to
 the default branch and Netlify deploys automatically (`publish = "."`).
 
 > **Key mental model:** because `publish = "."`, **a folder's path _is_ its public URL**, and all
@@ -22,6 +23,8 @@ inteople/
 │
 │   ── Main site pages (each folder = its public URL) ──
 ├── company/about/          # /company/about/
+├── careers/                # /careers/ (+ internship-2027, privacy)
+├── netlify/                # Functions for the application form (not served)
 ├── services/               # /services/  (+ ai-ml, software-engineering, iot-embedded, cloud)
 ├── products/               # /products/  (+ healodex, edunation, replyflow, pallishokti)
 ├── work/                   # /work/      (+ per-case-study folders)
@@ -171,6 +174,79 @@ The v1 homepage form emails inquiries via **[Web3Forms](https://web3forms.com)**
 
 The key is safe in client-side code (it only allows sending **to** your verified inbox). Submits
 via `fetch()` with a honeypot; falls back to `mailto:` if the call fails or no key is set.
+
+---
+
+## How to manage applications
+
+No coding needed.
+
+**Where they are.** Applications, CVs and photos are stored in Netlify Blobs, inside the `inteople`
+project on Netlify. They are private. Email is only a notification: if it fails, the application is
+still saved.
+
+**View and download.**
+
+1. Open <https://inteople.com/api/admin/export>.
+2. Type any username and the admin password (`ADMIN_PASSWORD`).
+3. A spreadsheet file (CSV) downloads. Open it in Excel or Google Sheets. One row is one applicant.
+4. Click `cvLink`, `photoLink` or `posterPhotoLink` to download a file. These links work for one
+   hour. If they stop working, download the spreadsheet again.
+
+**Keep a backup.** There is no automatic backup. Once a week, download the spreadsheet and the files
+and save them somewhere private. Do not share the spreadsheet publicly; it holds personal data.
+
+**Look in Netlify (rarely needed).** Open <https://app.netlify.com/projects/inteople>, then
+**Data & Storage → Blobs → `careers-2027`**. `application/` holds the form answers; `cv/`, `photo/`
+and `poster/` hold the files, named by reference ID.
+
+**Change the deadline.**
+
+1. On GitHub, open `careers/config.js` and click the pencil icon.
+2. Change the date in the `deadline:` line. Keep the format `2027-01-31T23:59:59+06:00`.
+3. Commit the change to `master`. The site updates in a few minutes.
+
+**Close applications now.** Change the deadline to yesterday's date, the same way. The page shows
+"Applications closed". To reopen, set a future date.
+
+---
+
+## Careers and applications
+
+`/careers/` lists open roles, `/careers/internship-2027/` holds the form, and `/intern` is the short
+link (301, keeps UTM tags). Netlify Functions in `netlify/functions/` save applications and CVs to a
+private Netlify Blobs store and send email through Resend.
+
+**Environment variables** (Netlify → Site configuration → Environment variables; see
+[`.env.example`](.env.example)). Redeploy after changing them.
+
+| Variable               | Purpose                                                        |
+| ---------------------- | -------------------------------------------------------------- |
+| `RESEND_API_KEY`       | Sends both emails. Restrict it to `mail.inteople.com`.         |
+| `CAREERS_FROM_EMAIL`   | From address. Default `careers@mail.inteople.com`.             |
+| `CAREERS_ADMIN_EMAILS` | Notification inboxes, comma-separated. Default: hello@ only.   |
+| `ADMIN_PASSWORD`       | Protects export and CV downloads. 12+ characters, or disabled. |
+| `TURNSTILE_SITE_KEY`   | Cloudflare Turnstile widget. Optional, set both or neither.    |
+| `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile verification.                             |
+| `QUIZ_ANSWER_KEY`      | Scores the screening test. Secret, never commit it.            |
+
+**Screening test:** questions are in `netlify/lib/quiz.mjs`. `QUIZ_ANSWER_KEY` holds one digit (the
+correct option, counted from 0) per question in file order. If you add or reorder questions, update
+the key. Scores appear in the notification email and the CSV, never to the applicant.
+
+Viewing, exporting and the deadline are covered in _How to manage applications_ above.
+
+**Delete an application** (privacy requests, or to let someone re-apply): in Netlify → Blobs →
+`careers-2027`, delete the `application/…` entry and the `cv/`, `photo/` and `poster/` entries for that reference.
+
+**Email limit:** the Resend account is shared with another of our apps, so both use the same
+quota. Resend's free plan sends 100 emails a day, about 50 applications. A failed email
+never loses an application; the CSV shows which emails went out.
+
+**Share images** (in `careers/internship-2027/`): `og-card.png` (1200×630) is the link preview on
+LinkedIn and Facebook; `og-poster.png` (1080×1350) is the full poster to upload with a post.
+
+**Run locally:** `npm install`, then `netlify dev`.
 
 ---
 

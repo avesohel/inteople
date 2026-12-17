@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://inteople.com/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://inteople.com/careers/</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://inteople.com/careers/internship-2027/</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://inteople.com/careers/privacy/</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://inteople.com/company/about/</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://inteople.com/edu/</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://inteople.com/insights/</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>

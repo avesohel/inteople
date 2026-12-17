@@ -24,6 +24,28 @@
     Permissions-Policy = "geolocation=(), microphone=(), camera=()"
     Strict-Transport-Security = "max-age=63072000; includeSubDomains; preload"
 
+# Short link for posters and QR codes. Netlify carries the query string (UTM)
+# through a 301 automatically.
+[[redirects]]
+  from = "/intern"
+  to = "/careers/internship-2027/"
+  status = 301
+  force = true
+
+# publish = "." would otherwise serve the function source as static files.
+[[redirects]]
+  from = "/netlify/*"
+  to = "/404"
+  status = 404
+  force = true
+
+# A local .env must never be served, even after a manual deploy.
+[[redirects]]
+  from = "/.env"
+  to = "/404"
+  status = 404
+  force = true
+
 # Pretty URLs: /vc/alisohel -> /vc/alisohel.html
 [[redirects]]
   from = "/vc/:slug"
