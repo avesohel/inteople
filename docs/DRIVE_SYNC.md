@@ -24,7 +24,7 @@ Do these in order. Signed in as **<inteople@gmail.com>** for steps 1–3.
 3. **Deploy**, then copy the **Web app URL** (it ends in `/exec`).
 
 After changing the script later, use **Deploy** → **Manage deployments** → edit → **Version: New
-version**. That keeps the same URL.
+version**. That keeps the same URL. New columns are added to the existing sheet by themselves.
 
 ## 4. Add the Netlify variables
 

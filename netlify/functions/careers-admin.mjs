@@ -31,6 +31,7 @@ const COLUMNS = [
   "portfolio",
   "project",
   "why",
+  "writingTask",
   "startDate",
   "source",
   "utm_source",

@@ -1,8 +1,14 @@
+import { CAREERS } from "../../careers/config.js";
+
 /*
- * Screening questions: 5 aptitude plus 5 for the primary track.
+ * Screening questions: 5 aptitude plus 5 for the primary role.
  * The repository is public, so the answers are NOT here. They are in the
  * QUIZ_ANSWER_KEY environment variable: one digit (0-3, the option's position)
  * per question, in the order the questions appear below.
+ *
+ * Never reorder or delete a set: the key is positional, and earlier applications
+ * are still scored with the sets of roles that are no longer offered. Add new
+ * sets at the end.
  */
 export const QUIZ = {
   Aptitude: [
@@ -42,7 +48,7 @@ export const QUIZ = {
       ],
     },
   ],
-  "AI & LLM Engineering": [
+  "AI Engineer": [
     {
       id: "ai1",
       q: "What does retrieval-augmented generation (RAG) do?",
@@ -94,7 +100,7 @@ export const QUIZ = {
       ],
     },
   ],
-  "Full-Stack Web": [
+  "Full-Stack Product Engineer": [
     {
       id: "fs1",
       q: "Which HTTP status means the request was not authenticated?",
@@ -193,7 +199,7 @@ export const QUIZ = {
       ],
     },
   ],
-  "IoT & Embedded": [
+  "IoT & Embedded Engineer": [
     {
       id: "i1",
       q: "What is MQTT mainly used for?",
@@ -245,7 +251,7 @@ export const QUIZ = {
       ],
     },
   ],
-  "UI/UX & Product Design": [
+  "Product Designer (UI/UX)": [
     {
       id: "u1",
       q: "What should come first when designing a feature?",
@@ -349,24 +355,92 @@ export const QUIZ = {
       ],
     },
   ],
+  "Client Success & Operations Associate": [
+    {
+      id: "cs1",
+      q: "A doctor says patients cannot see their appointment slots. What do you do first?",
+      options: [
+        "Promise that it will be fixed today",
+        "Ask what they see and when it started, then try it yourself",
+        "Tell them to reinstall the app",
+        "Tell a developer that the app is broken",
+      ],
+    },
+    {
+      id: "cs2",
+      q: "On a sales call a doctor says, “I'm too busy to learn new software.” What is the best reply?",
+      options: [
+        "“Don't worry, it is very easy.”",
+        "Offer a discount straight away",
+        "Ask what takes most of their day and show how one of those tasks gets shorter",
+        "Go through every feature so they see the value",
+      ],
+    },
+    {
+      id: "cs3",
+      q: "An AI tool drafted a reply to a doctor. What do you do before sending it?",
+      options: [
+        "Check the facts and remove anything private or made up",
+        "Send it at once so the doctor is not kept waiting",
+        "Make it longer so it looks thorough",
+        "Add that AI wrote it, then send it unchecked",
+      ],
+    },
+    {
+      id: "cs4",
+      q: "These arrive at the same time. Which do you handle first?",
+      options: [
+        "A request for a new report format",
+        "A question about next month's invoice",
+        "An update to the onboarding slides",
+        "A doctor cannot open today's patient list during clinic hours",
+      ],
+    },
+    {
+      id: "cs5",
+      q: "Which best shows that a new doctor's onboarding worked?",
+      options: [
+        "They received the welcome email",
+        "They attended the training call",
+        "They completed a real booking or consultation on their own",
+        "Their account has been created",
+      ],
+    },
+  ],
 };
 
-export function questionsFor(track) {
-  if (!Object.hasOwn(QUIZ, track) || track === "Aptitude") return null;
-  return [...QUIZ.Aptitude, ...QUIZ[track]];
+// Names used before the roles changed, still present on stored applications.
+const FORMER_NAMES = {
+  "AI & LLM Engineering": "AI Engineer",
+  "Full-Stack Web": "Full-Stack Product Engineer",
+  "IoT & Embedded": "IoT & Embedded Engineer",
+  "UI/UX & Product Design": "Product Designer (UI/UX)",
+};
+
+/** The questions for a role that is open now, or null. */
+export function questionsFor(role) {
+  if (!CAREERS.tracks.includes(role)) return null;
+  return [...QUIZ.Aptitude, ...QUIZ[role]];
 }
 
-/** Returns "correct/total" per section, or blanks when no valid key is set. */
-export function score(answers, track, key = process.env.QUIZ_ANSWER_KEY || "") {
+/**
+ * Returns "correct/total" per section, or blanks where the key does not cover
+ * it. A key without the last five digits still scores every other set.
+ */
+export function score(answers, role, key = process.env.QUIZ_ANSWER_KEY || "") {
   const ids = Object.values(QUIZ)
     .flat()
     .map((question) => question.id);
-  const blank = { aptitudeScore: "", trackScore: "" };
-  if (key.length !== ids.length || !questionsFor(track)) return blank;
+  const valid =
+    /^[0-3]+$/.test(key) &&
+    (key.length === ids.length || key.length === ids.length - 5);
   const count = (list) =>
-    `${list.filter(({ id }) => answers?.[id] === Number(key[ids.indexOf(id)])).length}/${list.length}`;
+    valid && list?.every(({ id }) => ids.indexOf(id) < key.length)
+      ? `${list.filter(({ id }) => answers?.[id] === Number(key[ids.indexOf(id)])).length}/${list.length}`
+      : "";
+  const set = FORMER_NAMES[role] ?? role;
   return {
-    aptitudeScore: count(QUIZ.Aptitude),
-    trackScore: count(QUIZ[track]),
+    aptitudeScore: Object.hasOwn(QUIZ, set) ? count(QUIZ.Aptitude) : "",
+    trackScore: Object.hasOwn(QUIZ, set) ? count(QUIZ[set]) : "",
   };
 }

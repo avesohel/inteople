@@ -8,13 +8,14 @@ const TEXT = {
   university: ["your university", 120],
   degree: ["your degree and current year", 120],
   graduation: ["your expected graduation", 40],
-  primaryTrack: ["a primary track", 40],
+  primaryTrack: ["a primary role", 40],
   secondTrack: ["", 40],
   github: ["", 200],
   linkedin: ["", 200],
   portfolio: ["", 200],
   project: ["a project you built and what you did on it", 800],
-  why: ["why you chose this track", 500],
+  why: ["why you chose this role", 500],
+  writingTask: ["your reply to the doctor", 600],
   startDate: ["your earliest start date", 10],
   source: ["", 20],
   utm_source: ["", 100],
@@ -27,6 +28,7 @@ const OPTIONAL = new Set([
   "github",
   "linkedin",
   "portfolio",
+  "writingTask",
   "source",
   "utm_source",
   "utm_medium",
@@ -53,9 +55,16 @@ export function validate(input) {
   const data = {};
   const errors = {};
 
+  // Fields a role does not ask for are dropped, so hidden input cannot block it.
+  const role = String(input.primaryTrack ?? "").trim();
+  const skipped = new Set();
+  if (role === CAREERS.writingRole) skipped.add("github").add("portfolio");
+  else skipped.add("writingTask");
+  if (role === CAREERS.portfolioRole) skipped.add("github");
+
   for (const [name, [label, max]] of Object.entries(TEXT)) {
     // Line breaks count as one character, matching the textarea's maxlength.
-    const value = String(input[name] ?? "")
+    const value = String((skipped.has(name) ? "" : input[name]) ?? "")
       .replace(/\r\n/g, "\n")
       .trim();
     data[name] = value;
@@ -82,11 +91,11 @@ export function validate(input) {
     errors.phone = "Enter a valid phone number.";
 
   if (data.primaryTrack && !CAREERS.tracks.includes(data.primaryTrack))
-    errors.primaryTrack = "Choose a track from the list.";
+    errors.primaryTrack = "Choose a role from the list.";
   if (data.secondTrack && !CAREERS.tracks.includes(data.secondTrack))
-    errors.secondTrack = "Choose a track from the list.";
+    errors.secondTrack = "Choose a role from the list.";
   else if (data.secondTrack && data.secondTrack === data.primaryTrack)
-    errors.secondTrack = "Choose a different second track, or leave it empty.";
+    errors.secondTrack = "Choose a different second role, or leave it empty.";
   if (data.source && !CAREERS.sources.includes(data.source))
     errors.source = "Choose an option from the list.";
 
@@ -96,7 +105,12 @@ export function validate(input) {
     if (!errors[name] && !isWebUrl(data[name]))
       errors[name] = "Enter a valid link.";
   }
-  if (!data.github && !data.portfolio)
+  if (role === CAREERS.writingRole) {
+    if (!data.writingTask)
+      errors.writingTask = "Write your reply to the doctor.";
+  } else if (role === CAREERS.portfolioRole) {
+    if (!data.portfolio) errors.portfolio = "Add your portfolio link.";
+  } else if (!data.github && !data.portfolio)
     errors.github = "Add a GitHub link or a portfolio link.";
 
   if (!errors.startDate && !/^\d{4}-\d{2}-\d{2}$/.test(data.startDate))
