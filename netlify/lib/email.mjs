@@ -68,6 +68,7 @@ export async function sendApplicationEmails(record, origin) {
       `Name: ${record.fullName}`,
       `Email: ${record.email}`,
       `Phone: ${record.phone}`,
+      `Lives during internship: ${record.location}`,
       `University: ${record.university}`,
       `Degree and year: ${record.degree}`,
       `Graduation: ${record.graduation}`,

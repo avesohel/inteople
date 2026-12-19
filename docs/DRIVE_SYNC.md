@@ -24,7 +24,9 @@ Do these in order. Signed in as **<inteople@gmail.com>** for steps 1–3.
 3. **Deploy**, then copy the **Web app URL** (it ends in `/exec`).
 
 After changing the script later, use **Deploy** → **Manage deployments** → edit → **Version: New
-version**. That keeps the same URL. New columns are added to the existing sheet by themselves.
+version**. That keeps the same URL. You only need this when `Code.gs` itself
+changes: every field the website sends becomes a column, added by itself. You can rename or move
+columns and add your own, but keep the note on each heading cell, which says which field it holds.
 
 ## 4. Add the Netlify variables
 

@@ -5,6 +5,7 @@ const TEXT = {
   fullName: ["your full name", 80],
   email: ["your email address", 120],
   phone: ["your phone or WhatsApp number", 30],
+  location: ["where you will live during the internship", 120],
   university: ["your university", 120],
   degree: ["your degree and current year", 120],
   graduation: ["your expected graduation", 40],
