@@ -1,7 +1,7 @@
 /**
  * Public application API.
  *   GET  /api/careers/config  open, paused or closed, and the Turnstile site key
- *   GET  /api/careers/quiz    screening questions for a track (no answers)
+ *   GET  /api/careers/quiz    screening questions for a role (no answers)
  *   POST /api/careers/part    one file, or half of a large CV
  *   POST /api/careers/apply   the application itself
  */
@@ -182,7 +182,7 @@ export default async (request, context) => {
     if (route === "GET quiz") {
       const track = new URL(request.url).searchParams.get("track");
       const questions = questionsFor(track);
-      return questions ? json({ questions }) : fail(404, "Unknown track.");
+      return questions ? json({ questions }) : fail(404, "Unknown role.");
     }
     if (route !== "POST part" && route !== "POST apply")
       return fail(404, "Not found.");

@@ -25,10 +25,10 @@ var COLUMNS = [
   ["University", "university", 200],
   ["Degree / year", "degree", 160],
   ["Graduation", "graduation", 100],
-  ["Primary track", "primaryTrack", 170],
-  ["Second track", "secondTrack", 170],
+  ["Primary role", "primaryTrack", 170],
+  ["Second role", "secondTrack", 170],
   ["Aptitude score", "aptitudeScore", 90],
-  ["Track score", "trackScore", 90],
+  ["Role score", "trackScore", 90],
   ["Total", "totalScore", 70],
   ["GitHub", "github", 200],
   ["Portfolio", "portfolio", 200],
@@ -42,8 +42,12 @@ var COLUMNS = [
   ["CV", "cvUrl", 200],
   ["Folder", "folderUrl", 200],
   ["Project", "project", 360],
-  ["Why this track", "why", 360],
+  ["Why this role", "why", 360],
+  ["Writing task", "writingTask", 360],
 ];
+
+// Columns that exist in every sheet. Later ones are added by updateHeader_.
+var FIRST_COLUMNS = 26;
 
 var FILES = {
   cv: ["cv.pdf", "application/pdf"],
@@ -165,33 +169,50 @@ function targets_() {
   }
 
   var sheetId = properties.getProperty("SHEET_ID");
-  if (sheetId && !isTrashed_(sheetId))
-    return {
-      folder: folder,
-      sheet: SpreadsheetApp.openById(sheetId).getSheets()[0],
-    };
+  if (sheetId && !isTrashed_(sheetId)) {
+    var current = SpreadsheetApp.openById(sheetId).getSheets()[0];
+    updateHeader_(current);
+    return { folder: folder, sheet: current };
+  }
 
   var spreadsheet = SpreadsheetApp.create(SHEET_NAME + suffix);
   spreadsheet.setSpreadsheetTimeZone(TIME_ZONE);
   DriveApp.getFileById(spreadsheet.getId()).moveTo(folder);
   var sheet = spreadsheet.getSheets()[0];
-  var header = sheet.getRange(1, 1, 1, COLUMNS.length);
-  header.setValues([
-    COLUMNS.map(function (entry) {
-      return entry[0];
-    }),
-  ]);
-  header.setFontWeight("bold");
+  updateHeader_(sheet);
   sheet.setFrozenRows(1);
-  COLUMNS.forEach(function (entry, i) {
-    sheet.setColumnWidth(i + 1, entry[2]);
-  });
-  sheet
-    .getRange(1, 1, sheet.getMaxRows(), COLUMNS.length)
-    .setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP)
-    .createFilter();
   properties.setProperty("SHEET_ID", spreadsheet.getId());
   return { folder: folder, sheet: sheet };
+}
+
+/**
+ * Writes the header row of a new sheet, and brings an existing one up to date.
+ * A column of your own that is in the way of a new one moves right.
+ */
+function updateHeader_(sheet) {
+  var changed = false;
+  COLUMNS.forEach(function (entry, i) {
+    var column = i + 1;
+    if (column > sheet.getMaxColumns()) sheet.insertColumnAfter(i);
+    var cell = sheet.getRange(1, column);
+    var title = cell.getValue();
+    if (title === entry[0]) return;
+    if (title && i >= FIRST_COLUMNS) {
+      sheet.insertColumnBefore(column);
+      cell = sheet.getRange(1, column);
+    }
+    cell.setValue(entry[0]).setFontWeight("bold");
+    sheet.setColumnWidth(column, entry[2]);
+    changed = true;
+  });
+  if (!changed) return;
+
+  // The filter must span every column, or sorting would split rows apart.
+  var filter = sheet.getFilter();
+  if (filter) filter.remove();
+  var width = Math.max(COLUMNS.length, sheet.getLastColumn());
+  var all = sheet.getRange(1, 1, sheet.getMaxRows(), width);
+  all.setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP).createFilter();
 }
 
 /** True if the item was deleted or moved to the bin. */

@@ -9,14 +9,20 @@ export const CAREERS = {
   // Final close date, automatic even while open (+06:00 is Dhaka time).
   deadline: "2027-01-31T23:59:59+06:00",
 
+  // The internship roles (stored as "track" in applications).
   tracks: [
-    "AI & LLM Engineering",
-    "Full-Stack Web",
-    "Mobile Apps",
-    "IoT & Embedded",
-    "UI/UX & Product Design",
-    "DevOps, Cloud & QA",
+    "AI Engineer",
+    "Full-Stack Product Engineer",
+    "Product Designer (UI/UX)",
+    "IoT & Embedded Engineer",
+    "Client Success & Operations Associate",
   ],
+
+  // What a primary role must show. Every other role needs GitHub or a portfolio.
+  portfolioRole: "Product Designer (UI/UX)",
+  writingRole: "Client Success & Operations Associate",
+  writingPrompt:
+    "A doctor emails: 'Your app is confusing and I want a refund.' Write your reply.",
 
   sources: ["LinkedIn", "Facebook", "Friend", "University", "Other"],
 

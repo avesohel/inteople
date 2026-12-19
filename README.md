@@ -242,8 +242,13 @@ private Netlify Blobs store and send email through Resend.
 | `GOOGLE_SYNC_SECRET`   | Same value as `CAREERS_SECRET` in the script. Production only. |
 
 **Screening test:** questions are in `netlify/lib/quiz.mjs`. `QUIZ_ANSWER_KEY` holds one digit (the
-correct option, counted from 0) per question in file order. If you add or reorder questions, update
-the key. Scores appear in the notification email and the CSV, never to the applicant.
+correct option, counted from 0) per question in file order: 40 digits. Add new question sets at the
+end and never reorder or delete a set, because older applications are scored with it. With only the
+first 35 digits, everything except Client Success & Operations is scored. Scores appear in the
+notification email and the CSV, never to the applicant.
+
+**Roles:** the list and the per-role rules are in `careers/config.js`; the cards and dropdowns are in
+`careers/internship-2027/index.html`.
 
 Viewing, exporting, pausing and the final date are covered in _How to manage applications_ above.
 

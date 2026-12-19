@@ -42,7 +42,7 @@ async function loadQuiz() {
     quiz.replaceChildren(
       element("p", {
         className: "hint",
-        textContent: "Choose a primary track above to see the questions.",
+        textContent: "Choose a primary role above to see the questions.",
       })
     );
     return;
@@ -76,8 +76,28 @@ async function loadQuiz() {
   }
 }
 
-form.elements.primaryTrack.addEventListener("change", loadQuiz);
-loadQuiz(); // The browser may restore the track after a reload.
+/** Shows only the fields the chosen primary role asks for. */
+function showRoleFields() {
+  const role = form.elements.primaryTrack.value;
+  const writing = role === CAREERS.writingRole;
+  const show = (id, visible) => (document.getElementById(id).hidden = !visible);
+  show("githubField", !writing && role !== CAREERS.portfolioRole);
+  show("portfolioField", !writing);
+  show("writingField", writing);
+  document.getElementById("portfolioNote").textContent =
+    role === CAREERS.portfolioRole ? "(required)" : "(one of these required)";
+  document.getElementById("projectLabel").textContent = writing
+    ? "Something you ran or organised, and what you did"
+    : "A project you built and what you did on it";
+}
+
+document.getElementById("writingPrompt").textContent = CAREERS.writingPrompt;
+form.elements.primaryTrack.addEventListener("change", () => {
+  showRoleFields();
+  loadQuiz();
+});
+showRoleFields(); // The browser may restore the role after a reload.
+loadQuiz();
 
 /** Re-encodes a photo as a JPEG of a sensible size, which also drops GPS data. */
 async function preparePhoto(file, rule) {
