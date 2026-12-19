@@ -205,14 +205,18 @@ Setup: [`docs/DRIVE_SYNC.md`](docs/DRIVE_SYNC.md).
 **Data & Storage → Blobs → `careers-2027`**. `application/` holds the form answers; `cv/`, `photo/`
 and `poster/` hold the files, named by reference ID.
 
-**Change the deadline.**
+**Pause or resume applications (seats filled).** One line, no Netlify login:
 
 1. On GitHub, open `careers/config.js` and click the pencil icon.
-2. Change the date in the `deadline:` line. Keep the format `2027-01-31T23:59:59+06:00`.
+2. Change `applicationsOpen: true` to `false` to pause, or back to `true` to resume.
 3. Commit the change to `master`. The site updates in a few minutes.
 
-**Close applications now.** Change the deadline to yesterday's date, the same way. The page shows
-"Applications closed". To reopen, set a future date.
+While paused, the form is replaced by `pauseMessage` (the line below it) and no new application is
+accepted.
+
+**Final close date.** Applications close by themselves after the `deadline:` date in the same file
+(31 January 2027), even if `applicationsOpen` is `true`. To change it, keep the format
+`2027-01-31T23:59:59+06:00`.
 
 ---
 
@@ -241,7 +245,7 @@ private Netlify Blobs store and send email through Resend.
 correct option, counted from 0) per question in file order. If you add or reorder questions, update
 the key. Scores appear in the notification email and the CSV, never to the applicant.
 
-Viewing, exporting and the deadline are covered in _How to manage applications_ above.
+Viewing, exporting, pausing and the final date are covered in _How to manage applications_ above.
 
 **Delete an application** (privacy requests, or to let someone re-apply): in Netlify → Blobs →
 `careers-2027`, delete the `application/…` entry and the `cv/`, `photo/` and `poster/` entries for that reference.

@@ -560,18 +560,15 @@ body.careers {
   margin-top: 3px;
 }
 
-.ready .deadline {
+.ready .rolling {
   margin-top: var(--sp-4);
   padding-top: var(--sp-4);
   border-top: 1px solid var(--line);
   font-size: var(--fs-sm);
+  color: var(--muted);
 }
 
-.deadline strong {
-  color: var(--accent-ink);
-}
-
-.ready .rolling {
+.hero-note {
   margin-top: var(--sp-2);
   font-size: var(--fs-sm);
   color: var(--muted);

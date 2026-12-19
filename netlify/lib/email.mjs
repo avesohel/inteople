@@ -45,7 +45,7 @@ export async function sendApplicationEmails(record, origin) {
       `Your reference ID is ${record.ref}.`,
       `Track: ${record.primaryTrack}`,
       "",
-      "We will contact you about the next step.",
+      "We review applications as they arrive. If you're shortlisted, we'll email you to book an interview.",
       "",
       "Inteople",
       "https://inteople.com/careers/internship-2027/",

@@ -1,7 +1,12 @@
 /* Careers settings shared by the browser and the Netlify functions. */
 
 export const CAREERS = {
-  // THE deadline. Applications close after this moment (+06:00 is Dhaka time).
+  // PAUSE / RESUME: false stops new applications, true reopens them.
+  applicationsOpen: true,
+  pauseMessage:
+    "Applications are paused – all seats for this intake are filled. Follow us on LinkedIn for the next intake.",
+
+  // Final close date, automatic even while open (+06:00 is Dhaka time).
   deadline: "2027-01-31T23:59:59+06:00",
 
   tracks: [
@@ -40,6 +45,8 @@ export const CAREERS = {
   },
 };
 
-export function isClosed(now = Date.now()) {
-  return now > Date.parse(CAREERS.deadline);
+/** "closed" (final date passed), "paused" (switched off) or "" (open). */
+export function closedReason(now = Date.now()) {
+  if (now > Date.parse(CAREERS.deadline)) return "closed";
+  return CAREERS.applicationsOpen ? "" : "paused";
 }

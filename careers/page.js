@@ -1,21 +1,21 @@
-// Presentation only: deadline text, closed badge and the step indicator.
-import { CAREERS, isClosed } from "./config.js";
+// Presentation only: final date, paused or closed labels and the step indicator.
+import { CAREERS, closedReason } from "./config.js";
 
-const format = (month) =>
-  new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month,
-    year: "numeric",
-    timeZone: "Asia/Dhaka",
-  }).format(new Date(CAREERS.deadline));
+const finalDate = new Intl.DateTimeFormat("en-GB", {
+  dateStyle: "long",
+  timeZone: "Asia/Dhaka",
+}).format(new Date(CAREERS.deadline));
 
 for (const node of document.querySelectorAll("[data-deadline]"))
-  node.textContent = format(
-    node.dataset.deadline === "short" ? "short" : "long"
-  );
+  node.textContent = finalDate;
 
-if (isClosed())
-  document.getElementById("hiring").textContent = "Applications closed";
+const reason = closedReason();
+if (reason) {
+  const label = `Applications ${reason}`;
+  document.getElementById("hiring").textContent = label;
+  document.getElementById("applyLabel").textContent = label;
+  document.getElementById("applyNote").hidden = true;
+}
 
 const links = [...document.querySelectorAll(".progress a")];
 const sections = links.map((link) => document.querySelector(link.hash));
