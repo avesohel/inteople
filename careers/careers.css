@@ -916,3 +916,7 @@ body.careers {
     clip-path: inset(50%);
   }
 }
+
+.prompt {
+  margin-bottom: var(--sp-2);
+}
