@@ -117,6 +117,7 @@ function showClosed(reason) {
     document.getElementById("closedText").textContent = CAREERS.pauseMessage;
   }
   form.hidden = true;
+  document.querySelector(".ready").hidden = true;
   document.getElementById("closed").hidden = false;
 }
 
