@@ -8,6 +8,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { CAREERS, isClosed } from "../../careers/config.js";
 import { validate } from "../../careers/validate.js";
+import { driveTarget, syncToDrive } from "../lib/drive.mjs";
 import { sendApplicationEmails } from "../lib/email.mjs";
 import { questionsFor, score } from "../lib/quiz.mjs";
 import { applicationStore } from "../lib/store.mjs";
@@ -154,6 +155,10 @@ async function apply(request, context) {
     .split(",")
     .filter((id) => UUID.test(id));
   for (const id of used) await store.delete(`part/${id}`);
+
+  // Never throws and gives up after 10s: the application is already saved.
+  const target = driveTarget(context);
+  if (target) record.drive_sync = await syncToDrive(store, target, record);
 
   const emailed = await sendApplicationEmails(
     { ...record, ...score(answers, data.primaryTrack) },

@@ -196,6 +196,11 @@ still saved.
 **Keep a backup.** There is no automatic backup. Once a week, download the spreadsheet and the files
 and save them somewhere private. Do not share the spreadsheet publicly; it holds personal data.
 
+**Day-to-day review in Google Drive.** Each new application is also copied to the Drive folder
+"Internship 2027 Applications" and its sheet, in the <inteople@gmail.com> account. If a copy fails,
+the notification email says so; open <https://inteople.com/api/admin/sync-drive> to send it again.
+Setup: [`docs/DRIVE_SYNC.md`](docs/DRIVE_SYNC.md).
+
 **Look in Netlify (rarely needed).** Open <https://app.netlify.com/projects/inteople>, then
 **Data & Storage → Blobs → `careers-2027`**. `application/` holds the form answers; `cv/`, `photo/`
 and `poster/` hold the files, named by reference ID.
@@ -229,6 +234,8 @@ private Netlify Blobs store and send email through Resend.
 | `TURNSTILE_SITE_KEY`   | Cloudflare Turnstile widget. Optional, set both or neither.    |
 | `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile verification.                             |
 | `QUIZ_ANSWER_KEY`      | Scores the screening test. Secret, never commit it.            |
+| `GOOGLE_SYNC_URL`      | Apps Script web app URL. Production only.                      |
+| `GOOGLE_SYNC_SECRET`   | Same value as `CAREERS_SECRET` in the script. Production only. |
 
 **Screening test:** questions are in `netlify/lib/quiz.mjs`. `QUIZ_ANSWER_KEY` holds one digit (the
 correct option, counted from 0) per question in file order. If you add or reorder questions, update
@@ -238,6 +245,8 @@ Viewing, exporting and the deadline are covered in _How to manage applications_ 
 
 **Delete an application** (privacy requests, or to let someone re-apply): in Netlify → Blobs →
 `careers-2027`, delete the `application/…` entry and the `cv/`, `photo/` and `poster/` entries for that reference.
+Also delete its row in the Google Sheet and its folder in Drive (then empty the Drive bin). The
+12-month retention limit applies to the Drive copy too.
 
 **Email limit:** the Resend account is shared with another of our apps, so both use the same
 quota. Resend's free plan sends 100 emails a day, about 50 applications. A failed email
