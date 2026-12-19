@@ -21,6 +21,7 @@ const COLUMNS = [
   "fullName",
   "email",
   "phone",
+  "location",
   "university",
   "degree",
   "graduation",

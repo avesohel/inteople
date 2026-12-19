@@ -44,6 +44,7 @@ var COLUMNS = [
   ["Project", "project", 360],
   ["Why this role", "why", 360],
   ["Writing task", "writingTask", 360],
+  ["Location during internship", "location", 200],
 ];
 
 // Columns that exist in every sheet. Later ones are added by updateHeader_.
