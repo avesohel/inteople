@@ -5,15 +5,15 @@
  *   GET /api/admin/cv?ref=INT27- one CV (also /photo and /poster)
  * File links in the CSV are signed and work without the password for an hour.
  */
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import {
-  createHash,
-  createHmac,
-  randomBytes,
-  timingSafeEqual,
-} from "node:crypto";
-import { driveTarget, syncToDrive } from "../lib/drive.mjs";
+  driveTarget,
+  loadRecords,
+  syncRecord,
+  unsynced,
+} from "../lib/drive.mjs";
 import { score } from "../lib/quiz.mjs";
-import { applicationStore } from "../lib/store.mjs";
+import { applicationStore, privateSecret } from "../lib/store.mjs";
 
 const COLUMNS = [
   "ref",
@@ -62,13 +62,6 @@ function authorised(request) {
   return timingSafeEqual(digest(given), digest(password));
 }
 
-/** Random signing key, created on first use and kept in the private store. */
-async function linkSecret(store) {
-  const fresh = randomBytes(32).toString("hex");
-  await store.set("meta/link-secret", fresh, { onlyIfNew: true });
-  return store.get("meta/link-secret");
-}
-
 const sign = (secret, kind, ref, expires) =>
   createHmac("sha256", secret)
     .update(`${kind}/${ref}/${expires}`)
@@ -84,28 +77,12 @@ async function hasValidSignature(store, kind, params) {
   )
     return false;
   const expected = sign(
-    await linkSecret(store),
+    await privateSecret(store, "link-secret"),
     kind,
     params.get("ref"),
     expires
   );
   return timingSafeEqual(digest(signature), digest(expected));
-}
-
-/** Every application, oldest first. */
-async function loadRecords(store) {
-  const { blobs } = await store.list({ prefix: "application/" });
-  const records = [];
-  for (let i = 0; i < blobs.length; i += 20) {
-    const batch = blobs.slice(i, i + 20).map(async ({ key }) => ({
-      key,
-      record: await store.get(key, { type: "json" }),
-    }));
-    records.push(...(await Promise.all(batch)));
-  }
-  return records.sort((a, b) =>
-    a.record.submittedAt.localeCompare(b.record.submittedAt)
-  );
 }
 
 /**
@@ -121,23 +98,13 @@ async function syncDrive(store, context) {
     );
 
   const started = Date.now();
-  // Never-tried first, so one that keeps failing cannot hold up the others.
-  const pending = (await loadRecords(store))
-    .filter(({ record }) => record.drive_sync !== "ok")
-    .sort(
-      (a, b) =>
-        Number(Boolean(a.record.drive_sync)) -
-        Number(Boolean(b.record.drive_sync))
-    );
+  const pending = await unsynced(store, 0);
   let synced = 0;
   const failed = [];
   for (const { key, record } of pending) {
     if (Date.now() - started > 30000) break;
-    const drive_sync = await syncToDrive(store, target, record, 25000);
-    // Read again: the applicant's own request may have updated it meanwhile.
-    const latest = await store.get(key, { type: "json" });
-    if (latest) await store.setJSON(key, { ...latest, drive_sync });
-    if (drive_sync === "ok") synced++;
+    const status = await syncRecord(store, key, record, target, 25000);
+    if (status === "ok") synced++;
     else failed.push(record.ref);
   }
 
@@ -172,7 +139,7 @@ async function exportCsv(store, origin) {
 
   const records = (await loadRecords(store)).map(({ record }) => record);
 
-  const secret = await linkSecret(store);
+  const secret = await privateSecret(store, "link-secret");
   const expires = Math.floor(Date.now() / 1000) + LINK_SECONDS;
   const link = (kind, ref) =>
     `${origin}/api/admin/${kind}?ref=${ref}&expires=${expires}&sig=${sign(secret, kind, ref, expires)}`;

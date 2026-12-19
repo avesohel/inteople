@@ -8,8 +8,9 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { CAREERS, closedReason } from "../../careers/config.js";
 import { validate } from "../../careers/validate.js";
-import { driveTarget, syncToDrive } from "../lib/drive.mjs";
-import { sendApplicationEmails } from "../lib/email.mjs";
+import { driveTarget } from "../lib/drive.mjs";
+import { sendApplicantEmail, sendTeamEmail } from "../lib/email.mjs";
+import { startDriveJob } from "../lib/jobs.mjs";
 import { questionsFor, score } from "../lib/quiz.mjs";
 import { applicationStore } from "../lib/store.mjs";
 
@@ -156,15 +157,25 @@ async function apply(request, context) {
     .filter((id) => UUID.test(id));
   for (const id of used) await store.delete(`part/${id}`);
 
-  // Never throws and gives up after 10s: the application is already saved.
-  const target = driveTarget(context);
-  if (target) record.drive_sync = await syncToDrive(store, target, record);
+  // The applicant only waits for their own confirmation. The Drive copy and the
+  // team email happen in the background.
+  const { origin } = new URL(request.url);
+  const emailed = { applicant: await sendApplicantEmail(record) };
+  const saved = {
+    ...record,
+    emailed,
+    ...(driveTarget(context) ? { drive_sync: "pending" } : {}),
+  };
+  await store.setJSON(emailKey, saved);
 
-  const emailed = await sendApplicationEmails(
-    { ...record, ...score(answers, data.primaryTrack) },
-    new URL(request.url).origin
-  );
-  await store.setJSON(emailKey, { ...record, emailed });
+  if (!(await startDriveJob(store, origin, { key: emailKey }))) {
+    // Still tell the team; the scheduled retry will make the Drive copy.
+    emailed.team = await sendTeamEmail(
+      { ...saved, ...score(answers, data.primaryTrack) },
+      origin
+    );
+    await store.setJSON(emailKey, saved);
+  }
 
   return json({ ref, confirmationSent: emailed.applicant });
 }

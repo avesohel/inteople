@@ -197,8 +197,10 @@ still saved.
 and save them somewhere private. Do not share the spreadsheet publicly; it holds personal data.
 
 **Day-to-day review in Google Drive.** Each new application is also copied to the Drive folder
-"Internship 2027 Applications" and its sheet, in the <inteople@gmail.com> account. If a copy fails,
-the notification email says so; open <https://inteople.com/api/admin/sync-drive> to send it again.
+"Internship 2027 Applications" and its sheet, in the <inteople@gmail.com> account. The copy runs in
+the background. If it is slow or fails, the notification email says "Drive copy pending", and it is
+retried every 10 minutes until it succeeds. <https://inteople.com/api/admin/sync-drive> retries it
+at once. To delete an application, delete it in Netlify first, or a retry puts it back.
 Setup: [`docs/DRIVE_SYNC.md`](docs/DRIVE_SYNC.md).
 
 **Look in Netlify (rarely needed).** Open <https://app.netlify.com/projects/inteople>, then
