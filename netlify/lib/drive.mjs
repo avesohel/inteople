@@ -43,6 +43,10 @@ export async function syncToDrive(store, target, record, timeoutMs = 10000) {
       files[kind] = Buffer.from(bytes).toString("base64");
     }
 
+    // Delivery status is bookkeeping, not part of the application.
+    const application = { ...record };
+    delete application.drive_sync;
+    delete application.emailed;
     const scores = score(record.answers, record.primaryTrack);
     const response = await fetch(target.url, {
       method: "POST",
@@ -50,7 +54,7 @@ export async function syncToDrive(store, target, record, timeoutMs = 10000) {
       body: JSON.stringify({
         secret: target.secret,
         application: {
-          ...record,
+          ...application,
           ...scores,
           totalScore: totalScore(scores),
         },

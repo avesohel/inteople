@@ -14,47 +14,39 @@ var FOLDER_NAME = "Internship 2027 Applications";
 var SHEET_NAME = "Internship 2027 – Applications";
 var TIME_ZONE = "Asia/Dhaka";
 
-// [header, field sent by the website, column width]. Add your own columns only
-// to the right of these.
-var COLUMNS = [
-  ["Submitted at (Dhaka)", "submittedAt", 140],
-  ["Reference ID", "ref", 130],
-  ["Name", "fullName", 170],
-  ["Email", "email", 210],
-  ["Phone", "phone", 130],
-  ["University", "university", 200],
-  ["Degree / year", "degree", 160],
-  ["Graduation", "graduation", 100],
-  ["Primary role", "primaryTrack", 170],
-  ["Second role", "secondTrack", 170],
-  ["Aptitude score", "aptitudeScore", 90],
-  ["Role score", "trackScore", 90],
-  ["Total", "totalScore", 70],
-  ["GitHub", "github", 200],
-  ["Portfolio", "portfolio", 200],
-  ["LinkedIn", "linkedin", 200],
-  ["Start date", "startDate", 100],
-  ["How heard", "source", 100],
+// Nicer headings for known fields, in the order they are first added:
+// [field, heading, width, earlier headings]. A field that is not listed here
+// still gets its own column, headed with the field name.
+var KNOWN = [
+  ["submittedAt", "Submitted at (Dhaka)", 140],
+  ["ref", "Reference ID", 130],
+  ["fullName", "Name", 170],
+  ["email", "Email", 210],
+  ["phone", "Phone", 130],
+  ["location", "Location during internship", 200],
+  ["university", "University", 200],
+  ["degree", "Degree / year", 160],
+  ["graduation", "Graduation", 100],
+  ["primaryTrack", "Primary role", 170, ["Primary track"]],
+  ["secondTrack", "Second role", 170, ["Second track"]],
+  ["aptitudeScore", "Aptitude score", 90],
+  ["trackScore", "Role score", 90, ["Track score"]],
+  ["totalScore", "Total", 70],
+  ["github", "GitHub", 200],
+  ["portfolio", "Portfolio", 200],
+  ["linkedin", "LinkedIn", 200],
+  ["startDate", "Start date", 100],
+  ["source", "How heard", 100],
   ["utm_source", "utm_source", 100],
   ["utm_medium", "utm_medium", 100],
   ["utm_campaign", "utm_campaign", 120],
-  ["Environment", "environment", 100],
-  ["CV", "cvUrl", 200],
-  ["Folder", "folderUrl", 200],
-  ["Project", "project", 360],
-  ["Why this role", "why", 360],
-  ["Writing task", "writingTask", 360],
-  ["Location during internship", "location", 200],
+  ["environment", "Environment", 100],
+  ["cvUrl", "CV", 200],
+  ["folderUrl", "Folder", 200],
+  ["project", "Project", 360],
+  ["why", "Why this role", 360, ["Why this track"]],
+  ["writingTask", "Writing task", 360],
 ];
-
-// Columns that exist in every sheet. Later ones are added by updateHeader_.
-var FIRST_COLUMNS = 26;
-
-var FILES = {
-  cv: ["cv.pdf", "application/pdf"],
-  photo: ["photo.jpg", "image/jpeg"],
-  poster: ["poster.jpg", "image/jpeg"],
-};
 
 /** Run once from the editor: grants permissions and creates folder and sheet. */
 function setup() {
@@ -92,14 +84,18 @@ function save_(application, files) {
 
   var target = targets_();
   var sheet = target.sheet;
-  var found = sheet
-    .getRange("B:B")
-    .createTextFinder(ref)
-    .matchEntireCell(true)
-    .findNext();
+  var columns = columns_(sheet);
+  var found =
+    columns.ref &&
+    sheet
+      .getRange(1, columns.ref, sheet.getMaxRows(), 1)
+      .createTextFinder(ref)
+      .matchEntireCell(true)
+      .findNext();
   if (found) {
-    var column = columnOf_("folderUrl");
-    var url = sheet.getRange(found.getRow(), column).getValue();
+    var url = columns.folderUrl
+      ? sheet.getRange(found.getRow(), columns.folderUrl).getValue()
+      : "";
     return { ok: true, row: found.getRow(), folderUrl: url };
   }
 
@@ -114,30 +110,108 @@ function save_(application, files) {
     values[key] = application[key];
   });
   values.folderUrl = folder.getUrl();
-  Object.keys(FILES).forEach(function (kind) {
-    if (!files[kind]) return;
-    var file = saveFile_(folder, ref + "-" + FILES[kind][0], kind, files[kind]);
+  Object.keys(files).forEach(function (kind) {
+    var file = saveFile_(folder, ref, kind, files[kind]);
     if (kind === "cv") values.cvUrl = file.getUrl();
   });
 
-  sheet.appendRow(
-    COLUMNS.map(function (entry) {
-      var field = entry[1];
-      if (field === "submittedAt") return new Date(values[field]);
-      return text_(values[field]);
+  columns = addColumns_(sheet, columns, Object.keys(values));
+  var row = sheet.getLastRow() + 1;
+  if (row > sheet.getMaxRows()) sheet.insertRowAfter(row - 1);
+  // The reference goes in last: a row only counts once it is complete.
+  Object.keys(values)
+    .filter(function (field) {
+      return field !== "ref";
     })
-  );
-  var row = sheet.getLastRow();
-  sheet.getRange(row, 1).setNumberFormat("yyyy-mm-dd hh:mm");
+    .concat("ref")
+    .forEach(function (field) {
+      var cell = sheet.getRange(row, columns[field]);
+      if (field !== "submittedAt") cell.setValue(text_(values[field]));
+      else
+        cell
+          .setValue(new Date(values[field]))
+          .setNumberFormat("yyyy-mm-dd hh:mm");
+    });
   return { ok: true, row: row, folderUrl: values.folderUrl };
 }
 
-function saveFile_(folder, name, kind, base64) {
+function saveFile_(folder, ref, kind, base64) {
+  // "JVBE" is how a PDF starts in base64; the other uploads are JPEG photos.
+  var pdf = base64.indexOf("JVBE") === 0;
+  var name = ref + "-" + kind + (pdf ? ".pdf" : ".jpg");
   var existing = folder.getFilesByName(name);
   if (existing.hasNext()) return existing.next();
+  var type = pdf ? "application/pdf" : "image/jpeg";
   return folder.createFile(
-    Utilities.newBlob(Utilities.base64Decode(base64), FILES[kind][1], name)
+    Utilities.newBlob(Utilities.base64Decode(base64), type, name)
   );
+}
+
+/**
+ * Which column holds which field: { field: column number }. The field name is
+ * kept in the header cell's note, so headings can be renamed and columns moved.
+ * Columns made by earlier versions are recognised by their heading.
+ */
+function columns_(sheet) {
+  var columns = {};
+  var width = sheet.getLastColumn();
+  if (!width) return columns;
+  var header = sheet.getRange(1, 1, 1, width);
+  var titles = header.getValues()[0];
+  header.getNotes()[0].forEach(function (note, i) {
+    if (note) columns[note] = i + 1;
+  });
+  KNOWN.forEach(function (entry) {
+    var field = entry[0];
+    if (columns[field]) return;
+    var names = [entry[1]].concat(entry[3] || []);
+    var notes = header.getNotes()[0];
+    for (var i = 0; i < titles.length; i++) {
+      if (notes[i] || names.indexOf(titles[i]) < 0) continue;
+      var cell = sheet.getRange(1, i + 1);
+      cell.setNote(field);
+      cell.setValue(entry[1]);
+      columns[field] = i + 1;
+      return;
+    }
+  });
+  return columns;
+}
+
+/** Adds a column at the right-hand end for each field that has none. */
+function addColumns_(sheet, columns, fields) {
+  var known = KNOWN.map(function (entry) {
+    return entry[0];
+  });
+  var missing = fields.filter(function (field) {
+    return !columns[field];
+  });
+  if (!missing.length) return columns;
+  // Known fields first, in their usual order, then anything new.
+  missing.sort(function (a, b) {
+    var x = known.indexOf(a);
+    var y = known.indexOf(b);
+    return (x < 0 ? known.length : x) - (y < 0 ? known.length : y);
+  });
+
+  var width = sheet.getLastColumn();
+  missing.forEach(function (field) {
+    var entry = KNOWN[known.indexOf(field)] || [field, field, 150];
+    var column = ++width;
+    if (column > sheet.getMaxColumns()) sheet.insertColumnAfter(column - 1);
+    var cell = sheet.getRange(1, column);
+    cell.setValue(text_(entry[1])).setNote(field).setFontWeight("bold");
+    sheet.setColumnWidth(column, entry[2]);
+    columns[field] = column;
+  });
+  sheet.setFrozenRows(1);
+
+  // The filter must span every column, or sorting would split rows apart.
+  var filter = sheet.getFilter();
+  if (filter) filter.remove();
+  var all = sheet.getRange(1, 1, sheet.getMaxRows(), width);
+  all.setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP).createFilter();
+  return columns;
 }
 
 /**
@@ -145,14 +219,9 @@ function saveFile_(folder, name, kind, base64) {
  * or "+880…" are not turned into dates or numbers. Links stay clickable.
  */
 function text_(value) {
-  var text = String(value === undefined || value === null ? "" : value);
+  if (value === undefined || value === null) return "";
+  var text = typeof value === "object" ? JSON.stringify(value) : String(value);
   return !text || /^https?:\/\//i.test(text) ? text : "'" + text;
-}
-
-function columnOf_(field) {
-  for (var i = 0; i < COLUMNS.length; i++)
-    if (COLUMNS[i][1] === field) return i + 1;
-  throw new Error("Unknown column " + field);
 }
 
 /** The Drive folder and sheet, created on first use. */
@@ -170,50 +239,18 @@ function targets_() {
   }
 
   var sheetId = properties.getProperty("SHEET_ID");
-  if (sheetId && !isTrashed_(sheetId)) {
-    var current = SpreadsheetApp.openById(sheetId).getSheets()[0];
-    updateHeader_(current);
-    return { folder: folder, sheet: current };
-  }
+  if (sheetId && !isTrashed_(sheetId))
+    return {
+      folder: folder,
+      sheet: SpreadsheetApp.openById(sheetId).getSheets()[0],
+    };
 
+  // The header row is written with the first application.
   var spreadsheet = SpreadsheetApp.create(SHEET_NAME + suffix);
   spreadsheet.setSpreadsheetTimeZone(TIME_ZONE);
   DriveApp.getFileById(spreadsheet.getId()).moveTo(folder);
-  var sheet = spreadsheet.getSheets()[0];
-  updateHeader_(sheet);
-  sheet.setFrozenRows(1);
   properties.setProperty("SHEET_ID", spreadsheet.getId());
-  return { folder: folder, sheet: sheet };
-}
-
-/**
- * Writes the header row of a new sheet, and brings an existing one up to date.
- * A column of your own that is in the way of a new one moves right.
- */
-function updateHeader_(sheet) {
-  var changed = false;
-  COLUMNS.forEach(function (entry, i) {
-    var column = i + 1;
-    if (column > sheet.getMaxColumns()) sheet.insertColumnAfter(i);
-    var cell = sheet.getRange(1, column);
-    var title = cell.getValue();
-    if (title === entry[0]) return;
-    if (title && i >= FIRST_COLUMNS) {
-      sheet.insertColumnBefore(column);
-      cell = sheet.getRange(1, column);
-    }
-    cell.setValue(entry[0]).setFontWeight("bold");
-    sheet.setColumnWidth(column, entry[2]);
-    changed = true;
-  });
-  if (!changed) return;
-
-  // The filter must span every column, or sorting would split rows apart.
-  var filter = sheet.getFilter();
-  if (filter) filter.remove();
-  var width = Math.max(COLUMNS.length, sheet.getLastColumn());
-  var all = sheet.getRange(1, 1, sheet.getMaxRows(), width);
-  all.setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP).createFilter();
+  return { folder: folder, sheet: spreadsheet.getSheets()[0] };
 }
 
 /** True if the item was deleted or moved to the bin. */
