@@ -22,19 +22,24 @@ async function send(message) {
     throw new Error(`Resend ${response.status}: ${await response.text()}`);
 }
 
-/** Sends both emails. Never throws: the application is already saved. */
-export async function sendApplicationEmails(record, origin) {
-  // Comma-separated list in CAREERS_ADMIN_EMAILS.
-  const listed = (process.env.CAREERS_ADMIN_EMAILS || "")
-    .split(",")
-    .map((address) => address.trim())
-    .filter(Boolean);
-  const admins = listed.length ? listed : ["hello@inteople.com"];
+// Anything outside production is a test.
+const tagFor = (record) =>
+  record.environment === "production" ? "" : "[TEST] ";
 
-  // Anything outside production is a test.
-  const tag = record.environment === "production" ? "" : "[TEST] ";
+/** Never throws: the application is already saved. Returns whether it sent. */
+async function attempt(message) {
+  try {
+    await send(message);
+    return true;
+  } catch (error) {
+    console.error("Email failed:", error.message);
+    return false;
+  }
+}
 
-  const confirmation = {
+export function sendApplicantEmail(record) {
+  const tag = tagFor(record);
+  return attempt({
     to: record.email,
     reply_to: "hello@inteople.com",
     subject: `${tag}We received your application (${record.ref})`,
@@ -50,17 +55,30 @@ export async function sendApplicationEmails(record, origin) {
       "Inteople",
       "https://inteople.com/careers/internship-2027/",
     ].join("\n"),
-  };
+  });
+}
 
-  const notification = {
+export function sendTeamEmail(record, origin) {
+  // Comma-separated list in CAREERS_ADMIN_EMAILS.
+  const listed = (process.env.CAREERS_ADMIN_EMAILS || "")
+    .split(",")
+    .map((address) => address.trim())
+    .filter(Boolean);
+  const admins = listed.length ? listed : ["hello@inteople.com"];
+  const tag = tagFor(record);
+
+  return attempt({
     to: admins,
     reply_to: record.email,
     subject: `${tag}New internship application: ${record.fullName} (${record.primaryTrack})`,
     text: [
-      ...(record.drive_sync === "failed"
+      ...(record.drive_sync && record.drive_sync !== "ok"
         ? [
-            "WARNING: the copy to Google Drive failed. The application is saved.",
-            `Retry: ${origin}/api/admin/sync-drive`,
+            record.drive_sync === "failed"
+              ? "Drive copy pending: the first try failed. The application is saved."
+              : "Drive copy pending: it is still running. The application is saved.",
+            "It is retried automatically every 10 minutes if needed.",
+            `Retry now: ${origin}/api/admin/sync-drive`,
             "",
           ]
         : []),
@@ -99,18 +117,5 @@ export async function sendApplicationEmails(record, origin) {
         ? `Poster photo: ${origin}/api/admin/poster?ref=${record.ref}`
         : "Poster photo: not provided",
     ].join("\n"),
-  };
-
-  const [applicant, team] = await Promise.allSettled([
-    send(confirmation),
-    send(notification),
-  ]);
-  for (const result of [applicant, team])
-    if (result.status === "rejected")
-      console.error("Email failed:", result.reason.message);
-
-  return {
-    applicant: applicant.status === "fulfilled",
-    team: team.status === "fulfilled",
-  };
+  });
 }

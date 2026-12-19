@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { getDeployStore, getStore } from "@netlify/blobs";
 
 /**
@@ -10,4 +11,11 @@ export function applicationStore(context) {
   return context?.deploy?.context === "production"
     ? getStore(options)
     : getDeployStore(options);
+}
+
+/** A random key, created on first use and kept in the private store. */
+export async function privateSecret(store, name) {
+  const fresh = randomBytes(32).toString("hex");
+  await store.set(`meta/${name}`, fresh, { onlyIfNew: true });
+  return store.get(`meta/${name}`);
 }

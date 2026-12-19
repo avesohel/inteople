@@ -156,21 +156,23 @@ function columns_(sheet) {
   var columns = {};
   var width = sheet.getLastColumn();
   if (!width) return columns;
+  // The header row is read once per request: each call to the sheet is slow.
   var header = sheet.getRange(1, 1, 1, width);
   var titles = header.getValues()[0];
-  header.getNotes()[0].forEach(function (note, i) {
+  var notes = header.getNotes()[0];
+  notes.forEach(function (note, i) {
     if (note) columns[note] = i + 1;
   });
   KNOWN.forEach(function (entry) {
     var field = entry[0];
     if (columns[field]) return;
     var names = [entry[1]].concat(entry[3] || []);
-    var notes = header.getNotes()[0];
     for (var i = 0; i < titles.length; i++) {
       if (notes[i] || names.indexOf(titles[i]) < 0) continue;
       var cell = sheet.getRange(1, i + 1);
       cell.setNote(field);
       cell.setValue(entry[1]);
+      notes[i] = field;
       columns[field] = i + 1;
       return;
     }
