@@ -1,6 +1,7 @@
 /**
  * Password-protected (HTTP Basic auth) access to applications.
  *   GET /api/admin/export        CSV of all applications
+ *   GET /api/admin/sync-drive    copies unsynced applications to Google Drive
  *   GET /api/admin/cv?ref=INT27- one CV (also /photo and /poster)
  * File links in the CSV are signed and work without the password for an hour.
  */
@@ -10,6 +11,7 @@ import {
   randomBytes,
   timingSafeEqual,
 } from "node:crypto";
+import { driveTarget, syncToDrive } from "../lib/drive.mjs";
 import { score } from "../lib/quiz.mjs";
 import { applicationStore } from "../lib/store.mjs";
 
@@ -88,6 +90,68 @@ async function hasValidSignature(store, kind, params) {
   return timingSafeEqual(digest(signature), digest(expected));
 }
 
+/** Every application, oldest first. */
+async function loadRecords(store) {
+  const { blobs } = await store.list({ prefix: "application/" });
+  const records = [];
+  for (let i = 0; i < blobs.length; i += 20) {
+    const batch = blobs.slice(i, i + 20).map(async ({ key }) => ({
+      key,
+      record: await store.get(key, { type: "json" }),
+    }));
+    records.push(...(await Promise.all(batch)));
+  }
+  return records.sort((a, b) =>
+    a.record.submittedAt.localeCompare(b.record.submittedAt)
+  );
+}
+
+/**
+ * Sends what is not yet in Drive. A function may run for 60s, so one request
+ * stops starting new uploads after 30s and the page reloads for the rest.
+ */
+async function syncDrive(store, context) {
+  const target = driveTarget(context);
+  if (!target)
+    return new Response(
+      "Drive sync is not set up: add the GOOGLE_SYNC variables, then redeploy.",
+      { status: 503, headers: { "Cache-Control": "no-store" } }
+    );
+
+  const started = Date.now();
+  // Never-tried first, so one that keeps failing cannot hold up the others.
+  const pending = (await loadRecords(store))
+    .filter(({ record }) => record.drive_sync !== "ok")
+    .sort(
+      (a, b) =>
+        Number(Boolean(a.record.drive_sync)) -
+        Number(Boolean(b.record.drive_sync))
+    );
+  let synced = 0;
+  const failed = [];
+  for (const { key, record } of pending) {
+    if (Date.now() - started > 30000) break;
+    const drive_sync = await syncToDrive(store, target, record, 25000);
+    // Read again: the applicant's own request may have updated it meanwhile.
+    const latest = await store.get(key, { type: "json" });
+    if (latest) await store.setJSON(key, { ...latest, drive_sync });
+    if (drive_sync === "ok") synced++;
+    else failed.push(record.ref);
+  }
+
+  const remaining = pending.length - synced - failed.length;
+  return Response.json(
+    { synced, failed, remaining },
+    {
+      headers: {
+        "Cache-Control": "no-store",
+        // Carry on by itself, but stop if nothing is getting through.
+        ...(remaining && synced ? { Refresh: "2" } : {}),
+      },
+    }
+  );
+}
+
 /** Quote for CSV and stop spreadsheets running applicant text as a formula. */
 function cell(value) {
   let text = String(value ?? "");
@@ -104,15 +168,7 @@ async function exportCsv(store, origin) {
       await store.delete(key);
   }
 
-  const { blobs } = await store.list({ prefix: "application/" });
-  const records = [];
-  for (let i = 0; i < blobs.length; i += 20) {
-    const batch = blobs
-      .slice(i, i + 20)
-      .map(({ key }) => store.get(key, { type: "json" }));
-    records.push(...(await Promise.all(batch)));
-  }
-  records.sort((a, b) => a.submittedAt.localeCompare(b.submittedAt));
+  const records = (await loadRecords(store)).map(({ record }) => record);
 
   const secret = await linkSecret(store);
   const expires = Math.floor(Date.now() / 1000) + LINK_SECONDS;
@@ -126,6 +182,7 @@ async function exportCsv(store, origin) {
     "posterPhotoLink",
     "confirmationEmailed",
     "teamEmailed",
+    "drive_sync",
   ];
   const rows = records.map((r) => [
     ...COLUMNS.map(
@@ -136,6 +193,7 @@ async function exportCsv(store, origin) {
     r.hasPoster ? link("poster", r.ref) : "",
     r.emailed?.applicant ?? false,
     r.emailed?.team ?? false,
+    r.drive_sync ?? "",
   ]);
   const csv = [header, ...rows]
     .map((row) => row.map(cell).join(","))
@@ -171,6 +229,7 @@ export default async (request, context) => {
     });
 
   if (url.pathname.endsWith("/export")) return exportCsv(store, url.origin);
+  if (kind === "sync-drive") return syncDrive(store, context);
 
   if (FILE_KINDS.includes(kind)) {
     const ref = url.searchParams.get("ref") || "";

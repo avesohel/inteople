@@ -57,6 +57,13 @@ export async function sendApplicationEmails(record, origin) {
     reply_to: record.email,
     subject: `${tag}New internship application: ${record.fullName} (${record.primaryTrack})`,
     text: [
+      ...(record.drive_sync === "failed"
+        ? [
+            "WARNING: the copy to Google Drive failed. The application is saved.",
+            `Retry: ${origin}/api/admin/sync-drive`,
+            "",
+          ]
+        : []),
       `Reference: ${record.ref}`,
       `Name: ${record.fullName}`,
       `Email: ${record.email}`,
