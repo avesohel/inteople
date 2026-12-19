@@ -117,9 +117,7 @@
             </p>
             <p class="actions">
               <a class="btn btn-primary btn-lg" href="#apply"
-                ><span
-                  >Apply by <span data-deadline="short">31 Jan 2027</span></span
-                >
+                ><span id="applyLabel">Apply now</span>
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M5 12h14M13 6l6 6-6 6" /></svg
               ></a>
@@ -127,11 +125,13 @@
                 >Explore the 6 tracks</a
               >
             </p>
+            <p class="hero-note" id="applyNote">
+              Rolling review · limited seats
+            </p>
             <ul class="hero-points">
               <li><b>6 months</b> program</li>
               <li><b>Hybrid</b> · Gulshan-1, Dhaka</li>
               <li><b>Unpaid</b> · mentorship-first</li>
-              <li><b>Rolling admissions</b> · apply early</li>
             </ul>
           </div>
           <div class="term">
@@ -175,8 +175,8 @@
             <dd>Students &amp; fresh grads</dd>
           </div>
           <div>
-            <dt>Deadline</dt>
-            <dd class="coral" data-deadline>31 January 2027</dd>
+            <dt>Review</dt>
+            <dd class="coral">Rolling · apply early</dd>
           </div>
         </dl>
       </div>
@@ -350,8 +350,9 @@
                 <div>
                   <h3>Apply &amp; take the test</h3>
                   <p>
-                    By <span data-deadline>31 January 2027</span>. Submit the
-                    form and a 10-question test. We review every application.
+                    We review applications as they arrive and invite shortlisted
+                    candidates to interview right away – no waiting for a
+                    deadline.
                   </p>
                 </div>
               </li>
@@ -360,9 +361,8 @@
                 <div>
                   <h3>Technical chat</h3>
                   <p>
-                    Within about 2 weeks of the deadline, shortlisted applicants
-                    have a 30-minute online call about a project they built and
-                    their chosen track.
+                    Shortlisted applicants have a 30-minute online call about a
+                    project they built and their chosen track.
                   </p>
                 </div>
               </li>
@@ -433,6 +433,14 @@
               </p>
             </details>
             <details class="faq">
+              <summary>Is there a deadline?</summary>
+              <p>
+                We review on a rolling basis. Applications stay open until our
+                seats are filled (at the latest
+                <span data-deadline>31 January 2027</span>), so apply early.
+              </p>
+            </details>
+            <details class="faq">
               <summary>Can I apply twice?</summary>
               <p>No. We accept one application per email address.</p>
             </details>
@@ -468,14 +476,9 @@
                   >About 15–20 minutes, including the test
                 </li>
               </ul>
-              <p class="deadline">
-                Closes
-                <strong><time id="deadline">31 January 2027</time></strong>
-              </p>
               <p class="rolling">
-                Rolling admissions: we review applications as they arrive and
-                places fill on a first-come basis, so apply early to secure your
-                spot.
+                Early applications are reviewed first. When all seats are filled
+                we'll pause applications until the next intake.
               </p>
             </div>
           </div>
@@ -487,10 +490,19 @@
               </p></noscript
             >
             <div class="result" id="closed" hidden>
-              <h3>Applications closed</h3>
-              <p>
+              <h3 id="closedTitle">Applications closed</h3>
+              <p id="closedText">
                 The deadline for this internship has passed. Follow Inteople on
                 LinkedIn for the next opening.
+              </p>
+              <p>
+                <a
+                  class="link"
+                  href="https://www.linkedin.com/company/inteople/"
+                  target="_blank"
+                  rel="noopener"
+                  >Inteople on LinkedIn</a
+                >
               </p>
             </div>
             <div class="result" id="success" tabindex="-1" hidden>

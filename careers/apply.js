@@ -1,4 +1,4 @@
-import { CAREERS, isClosed } from "./config.js";
+import { CAREERS, closedReason } from "./config.js";
 import { campaignTags } from "./utm.js";
 import { CHECKBOXES, cvError, validate } from "./validate.js";
 
@@ -111,16 +111,13 @@ async function preparePhoto(file, rule) {
   return blob;
 }
 
-document.getElementById("deadline").textContent = new Intl.DateTimeFormat(
-  "en-GB",
-  {
-    dateStyle: "long",
-    timeZone: "Asia/Dhaka",
+function showClosed(reason) {
+  if (reason === "paused") {
+    document.getElementById("closedTitle").hidden = true;
+    document.getElementById("closedText").textContent = CAREERS.pauseMessage;
   }
-).format(new Date(CAREERS.deadline));
-
-function showClosed() {
   form.hidden = true;
+  document.querySelector(".ready").hidden = true;
   document.getElementById("closed").hidden = false;
 }
 
@@ -136,11 +133,11 @@ function loadTurnstile(sitekey) {
 }
 
 // The local clock decides first; the server's answer is authoritative.
-if (isClosed()) showClosed();
+if (closedReason()) showClosed(closedReason());
 fetch("/api/careers/config")
   .then((response) => response.json())
   .then((state) => {
-    if (state.closed) showClosed();
+    if (state.closed) showClosed(state.closed);
     else if (state.turnstileSiteKey) loadTurnstile(state.turnstileSiteKey);
   })
   .catch(() => {});

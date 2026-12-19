@@ -1,12 +1,12 @@
 /**
  * Public application API.
- *   GET  /api/careers/config  deadline state and Turnstile site key
+ *   GET  /api/careers/config  open, paused or closed, and the Turnstile site key
  *   GET  /api/careers/quiz    screening questions for a track (no answers)
  *   POST /api/careers/part    one file, or half of a large CV
  *   POST /api/careers/apply   the application itself
  */
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { CAREERS, isClosed } from "../../careers/config.js";
+import { CAREERS, closedReason } from "../../careers/config.js";
 import { validate } from "../../careers/validate.js";
 import { driveTarget, syncToDrive } from "../lib/drive.mjs";
 import { sendApplicationEmails } from "../lib/email.mjs";
@@ -174,7 +174,7 @@ export default async (request, context) => {
   try {
     if (route === "GET config")
       return json({
-        closed: isClosed(),
+        closed: closedReason(),
         turnstileSiteKey: process.env.TURNSTILE_SECRET_KEY
           ? process.env.TURNSTILE_SITE_KEY || ""
           : "",
@@ -190,7 +190,12 @@ export default async (request, context) => {
     const origin = request.headers.get("origin");
     if (origin && origin !== new URL(request.url).origin)
       return fail(403, "Not allowed.");
-    if (isClosed()) return fail(403, "Applications are closed.");
+    const reason = closedReason();
+    if (reason)
+      return fail(
+        403,
+        reason === "paused" ? CAREERS.pauseMessage : "Applications are closed."
+      );
 
     return route === "POST part"
       ? await savePart(request, context)
