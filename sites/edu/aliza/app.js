@@ -1,18 +1,46 @@
 {
   const SUB = {
-    bn: { n: "Bangla", c: "#e2474c" },
-    ma: { n: "Maths", c: "#2f6fe4" },
-    el: { n: "English Literature", c: "#7a4fd6" },
-    en: { n: "English", c: "#7a4fd6" },
-    sp: { n: "Spelling", c: "#9b4fc0" },
-    is: { n: "Islamic Studies", c: "#0f9a73" },
-    sc: { n: "Science", c: "#d98200" },
-    ar: { n: "Arabic", c: "#0b93a8" },
-    qu: { n: "Al Quran", c: "#0f9a73" },
-    rd: { n: "Reading", c: "#b7860b" },
-    mx: { n: "My mistakes", c: "#e2474c" },
+    bn: { n: "Bangla", c: "#c9353a", l: "#ff7b7f" },
+    ma: { n: "Maths", c: "#2459c7", l: "#7aa5f5" },
+    el: { n: "English Literature", c: "#6a3fc6", l: "#a98bf0" },
+    en: { n: "English Language", c: "#6a3fc6", l: "#a98bf0" },
+    sp: { n: "Spelling", c: "#8a3fb0", l: "#c58be0" },
+    is: { n: "Islamic Studies", c: "#0b7f5f", l: "#4fd3a8" },
+    sc: { n: "Science", c: "#a86500", l: "#f0b050" },
+    ar: { n: "Arabic", c: "#08788a", l: "#4fc8db" },
+    qu: { n: "Al Quran", c: "#0b7f5f", l: "#4fd3a8" },
+    rd: { n: "Reading", c: "#8a6608", l: "#e0c060" },
+    mx: { n: "My mistakes", c: "#c9353a", l: "#ff7b7f" },
   };
-  const QSUB = ["bn", "el", "is", "ma", "sc", "sp", "ar"];
+  // Bangla and Arabic text get their own language so screen readers and
+  // "Read to me" use the right voice.
+  const langOf = (t) =>
+    /[\u0980-\u09FF]/.test(t) ? "bn" : /[\u0600-\u06FF]/.test(t) ? "ar" : "";
+  const LT = (t) => {
+    const g = langOf(t);
+    return g
+      ? `<span lang="${g}"${g === "ar" ? ' dir="rtl"' : ""}>${esc(t)}</span>`
+      : esc(t);
+  };
+  const canSpeak = () => "speechSynthesis" in window;
+  function speak(t) {
+    try {
+      const u = new SpeechSynthesisUtterance(t),
+        g = langOf(t);
+      u.lang = g === "bn" ? "bn-BD" : g === "ar" ? "ar-SA" : "en-GB";
+      u.rate = 0.9;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    } catch {
+      /* no voice */
+    }
+  }
+  const sayBtn = (t) =>
+    canSpeak()
+      ? `<button class="mini speak" data-say="${esc(t)}">🔊 Read to me</button>`
+      : "";
+  const tc = (k) => `light-dark(${SUB[k].c},${SUB[k].l})`;
+  const QSUB = ["bn", "el", "is", "ma", "sc", "sp", "en", "ar"];
   const L = {
     oakMaths:
       "https://thenational.academy/pupils/programmes/maths-primary-year-4/units",
@@ -89,7 +117,7 @@
     ma: "ma",
     el: "el",
     is: "is",
-    en: "sp",
+    en: "en",
     sc: "sc",
     ar: "ar",
   };
@@ -237,11 +265,7 @@
     "Perimeter",
     "Word problems",
   ];
-  SYL.push([
-    "ma",
-    "Maths practice (the school's Maths pages were not sent)",
-    MT,
-  ]);
+  SYL.push(["ma", "Maths practice", MT]);
 
   const pad = (n) => String(n).padStart(2, "0");
   const ymd = (d) =>
@@ -692,7 +716,7 @@
     h += gs
       .map(
         (gi) =>
-          `<div class="sub-h"><span style="color:${SUB[SYL[gi][0]].c}">${esc(SYL[gi][1])}</span></div>` +
+          `<div class="sub-h"><span style="color:${tc(SYL[gi][0])}">${esc(SYL[gi][1])}</span></div>` +
           info.items
             .filter((id) => +id.split("-")[0] === gi)
             .map((id) => {
@@ -727,7 +751,7 @@
         `<h3>Whole syllabus by April 30</h3>` +
         SYL.map((g, gi) => {
           const x = ahead[gi];
-          return `<div class="sub-h"><span style="color:${SUB[g[0]].c}">${esc(g[1])}</span><small>${x.have} of ${x.total}${x.diff < 0 ? ` · ${-x.diff} behind` : x.diff > 0 ? ` · ${x.diff} ahead` : " · on track"}</small></div><div class="prog"><i style="width:${(x.have / x.total) * 100}%;background:${SUB[g[0]].c}"></i></div>`;
+          return `<div class="sub-h"><span style="color:${tc(g[0])}">${esc(g[1])}</span><small>${x.have} of ${x.total}${x.diff < 0 ? ` · ${-x.diff} behind` : x.diff > 0 ? ` · ${x.diff} ahead` : " · on track"}</small></div><div class="prog"><i style="width:${(x.have / x.total) * 100}%;background:${SUB[g[0]].c}"></i></div>`;
         }).join("");
       h += vPlanEdit();
     }
@@ -750,7 +774,7 @@
     h += `<h3>Class tests</h3>`;
     if (soon.length)
       h += `<div class="list">${soon.map((t) => `<div class="row2"><span><b>${esc(short(at(t.d)))}</b> ${esc(SYL[t.g] ? SYL[t.g][1] : "")}<br><small>${esc(t.note || "")}</small></span><button class="mini" data-tdel="${esc(t.id)}">Remove</button></div>`).join("")}</div>`;
-    h += `<form id="tf" class="recform"><input id="td" type="date" required aria-label="Test date" min="${ymd(today())}"><select id="tg" aria-label="Subject">${SYL.map((g, gi) => `<option value="${gi}">${esc(g[1])}</option>`).join("")}</select><input id="tn" maxlength="120" placeholder="What is in the test (optional)" aria-label="What is in the test"><button class="go">Add test</button></form>${planMsg ? `<div class="fb good">${esc(planMsg)}</div>` : ""}`;
+    h += `<form id="testf" class="recform"><input id="td" type="date" required aria-label="Test date" min="${ymd(today())}"><select id="tg" aria-label="Subject">${SYL.map((g, gi) => `<option value="${gi}">${esc(g[1])}</option>`).join("")}</select><input id="tn" maxlength="120" placeholder="What is in the test (optional)" aria-label="What is in the test"><button class="go">Add test</button></form>${planMsg ? `<div class="fb good">${esc(planMsg)}</div>` : ""}`;
     return h;
   }
 
@@ -859,7 +883,7 @@
         "f1",
         "7:00 to 7:25 PM",
         "Block 1: Bangla, the six seasons",
-        "Open Syllabus, then ‘রচনা: বাংলাদেশের ষড়ঋতু’. Read the lesson, play the seasons game, then take its quiz.",
+        "Tap Learn below to open ‘রচনা: বাংলাদেশের ষড়ঋতু’. Read the lesson, play the seasons game, then take its quiz.",
         { sub: "bn", tick: 1, quiz: "bn", learn: 0, learnAt: 11 }
       );
       add("f2", "7:25 to 7:35 PM", "Break: water and a snack", "", { calm: 1 });
@@ -1326,7 +1350,9 @@
     );
     document.getElementById("mode").textContent = plan(cur).label;
     document.getElementById("score").textContent =
-      `Streak: ${streak()} days · Quiz stars: ${points()}`;
+      (streak()
+        ? `Streak: ${streak()} day${streak() > 1 ? "s" : ""}`
+        : "Start your streak today!") + ` · Quiz stars: ${points()}`;
     const s = new Date(cur);
     s.setDate(s.getDate() - s.getDay());
     let h2 = "";
@@ -1343,7 +1369,15 @@
       k = ymd(cur),
       n = need(p),
       dn = n.filter((i) => doneOn(k, i.id)).length;
-    let h = p.note
+    let h = "";
+    const nowI = k === ymd(today()) ? n.find((i) => !doneOn(k, i.id)) : null;
+    if (nowI) {
+      const la =
+        nowI.learn !== undefined ? (nowI.learnAt ?? nextCh(nowI.learn)) : null;
+      h += `<div class="now"><small>Do this now</small><h3>${LT(nowI.name)}</h3><small>${esc(nowI.t)}</small><div class="acts">${la !== null ? `<button class="go" data-open="${nowI.learn}|${la}">Start: ${LT(SYL[nowI.learn][2][la])}</button>` : nowI.quiz && QSUB.includes(nowI.quiz) ? `<button class="go" data-q="${nowI.quiz}">Start the quiz</button>` : ""}</div><p><small>Tick it below when you finish.</small></p></div>`;
+    } else if (k === ymd(today()) && n.length)
+      h += `<div class="yay"><span class="st">★</span> All done for today!</div>`;
+    h += p.note
       .map((x) => `<div class="note"><b>${esc(x[0])}</b>${esc(x[1])}</div>`)
       .join("");
     if (k === ymd(today())) {
@@ -1361,7 +1395,7 @@
       .map((i) => {
         const d = i.tick && doneOn(k, i.id),
           s = i.sub && SUB[i.sub];
-        return `<div class="it${d ? " done" : ""}${i.calm ? " calm" : ""}"><div class="tm">${esc(i.t)}</div><div>${s ? `<span class="tag" style="background:${s.c}">${esc(s.n)}</span>` : ""}<h3>${esc(i.name)}</h3>${i.what ? `<p>${esc(i.what)}</p>` : ""}<div class="acts">${i.learn !== undefined ? `<button class="mini learnb" data-open="${i.learn}|${i.learnAt ?? nextCh(i.learn)}">Learn: ${esc(SYL[i.learn][2][i.learnAt ?? nextCh(i.learn)])}</button>` : ""}${i.quiz && QSUB.includes(i.quiz) ? `<button class="mini" data-q="${i.quiz}">Quick quiz</button>` : ""}${i.link ? `<a class="mini" href="${L[i.link]}" target="_blank" rel="noopener">Video help</a>` : ""}</div>${i.opt ? `<span class="opt">Extra, not needed for today's star</span>` : ""}</div>${i.tick ? `<button class="tick${d ? " done" : ""}" data-t="${i.id}" aria-pressed="${!!d}" aria-label="Mark ${esc(i.name)} done">${d ? "✓" : ""}</button>` : "<span></span>"}</div>`;
+        return `<div class="it${d ? " done" : ""}${i.calm ? " calm" : ""}"><div class="tm">${esc(i.t)}</div><div>${s ? `<span class="tag" style="background:${s.c}">${esc(s.n)}</span>` : ""}<h3>${esc(i.name)}</h3>${i.what ? `<p>${esc(i.what)}</p>` : ""}<div class="acts">${i.learn !== undefined ? `<button class="mini learnb" data-open="${i.learn}|${i.learnAt ?? nextCh(i.learn)}">Learn: ${esc(SYL[i.learn][2][i.learnAt ?? nextCh(i.learn)])}</button>` : ""}${i.quiz && QSUB.includes(i.quiz) ? `<button class="mini" data-q="${i.quiz}">Quick quiz</button>` : ""}${i.link ? `<a class="mini" href="${L[i.link]}" target="_blank" rel="noopener">Video help</a>` : ""}</div>${i.opt ? `<span class="optnote">Extra, not needed for today's star</span>` : ""}</div>${i.tick ? `<button class="tick${d ? " done" : ""}" data-t="${i.id}" aria-pressed="${!!d}" aria-label="Mark ${esc(i.name)} done">${d ? "✓" : ""}</button>` : "<span></span>"}</div>`;
       })
       .join("");
     if (n.length && dn === n.length)
@@ -1381,11 +1415,11 @@
   function vQuiz() {
     if (!Q || Q.phase === "pick") {
       const mc = mistakes().length;
-      return `<h2>Quiz time</h2><p class="lead">Pick a subject. No timer, no rush. Each quiz gives you up to 3 stars.</p><div class="grid">${QSUB.map((s) => `<button class="sbtn" style="--c:${SUB[s].c}" data-qs="${s}"><b>${esc(SUB[s].n)}</b><small>${s === "ma" ? "New sums every time" : chapters(s).length + " chapters"}</small></button>`).join("")}${mc ? `<button class="sbtn" style="--c:${SUB.mx.c}" data-qs="mx"><b>My mistakes</b><small>${mc} to practise again</small></button>` : ""}</div><p><small>Maths and the four weak subjects come first. English Language, Al Quran and ICT have no quizzes yet.</small></p>`;
+      return `<h2>Quiz time</h2><p class="lead">Pick a subject. No timer, no rush. Each quiz gives you up to 3 stars.</p><div class="grid">${QSUB.map((s) => `<button class="sbtn" style="--c:${SUB[s].c}" data-qs="${s}"><b>${esc(SUB[s].n)}</b><small>${s === "ma" ? "New sums every time" : chapters(s).length + " chapters"}</small></button>`).join("")}${mc ? `<button class="sbtn" style="--c:${SUB.mx.c}" data-qs="mx"><b>My mistakes</b><small>${mc} to practise again</small></button>` : ""}</div><p><small>Maths and the four weak subjects come first. Al Quran and ICT have no quizzes yet.</small></p>`;
     }
     if (Q.phase === "ch") {
       const chs = chapters(Q.sub);
-      return `<button class="back" data-go="pick">‹ Subjects</button><h2 style="color:${SUB[Q.sub].c}">${esc(SUB[Q.sub].n)}</h2><p class="lead">Which part do you want to practise?</p><div class="list"><button class="row" data-qc="">Everything mixed</button>${chs.map((c, i) => `<button class="row" data-qc="${i}">${esc(c)}</button>`).join("")}</div>`;
+      return `<button class="back" data-go="pick">‹ Subjects</button><h2 style="color:${tc(Q.sub)}">${esc(SUB[Q.sub].n)}</h2><p class="lead">Which part do you want to practise?</p><div class="list"><button class="row" data-qc="">Everything mixed</button>${chs.map((c, i) => `<button class="row" data-qc="${i}">${esc(c)}</button>`).join("")}</div>`;
     }
     if (Q.phase === "empty")
       return `<button class="back" data-go="pick">‹ Subjects</button><p class="lead">No questions here yet.</p>`;
@@ -1445,7 +1479,12 @@
           : a.stars === 2
             ? "Good work! A little more practice and you'll get 3 stars."
             : "Well tried! Let's practise these again soon.";
-      return `<div class="done"><div class="stars">${[1, 2, 3].map((i) => `<span class="${i <= a.stars ? "st" : "off"}">★</span>`).join("")}</div><h2>${esc(msg)}</h2><p class="lead">${a.total ? `${a.score} of ${a.total} right.` : ""}${a.wr.total ? ` Written answers: ${a.wr.got} of ${a.wr.total} right.` : ""}${a.learned ? ` You fixed ${a.learned} mistake${a.learned > 1 ? "s" : ""} on a second try.` : ""}</p>${a.marked ? `<div class="fb good">This chapter is now done in your week plan! <span class="st">★</span></div>` : ""}<div class="opts"><button class="opt" data-again="1">Try again</button>${a.marked ? `<button class="opt" data-tab="week">See my week</button>` : ""}<button class="opt" data-go="pick">Another quiz</button><button class="opt" data-tab="res">See my results</button></div></div>`;
+      return `<div class="qdone"><div class="stars" role="img" aria-label="${a.stars} of 3 stars">${[1, 2, 3].map((i) => `<span class="${i <= a.stars ? "st" : "off"}">★</span>`).join("")}</div><h2>${esc(msg)}</h2><p class="lead">${a.total ? `${a.score} of ${a.total} right.` : ""}${a.wr.total ? ` Written answers: ${a.wr.got} of ${a.wr.total} right.` : ""}${a.learned ? ` You fixed ${a.learned} mistake${a.learned > 1 ? "s" : ""} on a second try.` : ""}</p>${a.marked ? `<div class="fb good">This chapter is now done in your week plan! <span class="st">★</span></div>` : ""}<div class="opts"><button class="opt" data-again="1">Try again</button>${a.marked ? `<button class="opt" data-tab="week">See my week</button>` : ""}${(() => {
+        const nx = weekInfo(wkOf(today())).items.find((id) => !doneDay(id));
+        return nx
+          ? `<button class="go" data-open="${nx.replace("-", "|")}">Next: ${LT(chName(nx))}</button>`
+          : "";
+      })()}<button class="opt" data-go="pick">Another quiz</button><button class="opt" data-tab="res">See my results</button></div></div>`;
     }
     return "";
   }
@@ -1464,7 +1503,7 @@
             avg = Math.round(
               (xs.reduce((t, a) => t + a.score / a.total, 0) / xs.length) * 100
             );
-          return `<div class="sr"><div class="srh"><b style="color:${SUB[s].c}">${esc(SUB[s].n)}</b><small>${xs.length} quiz${xs.length > 1 ? "zes" : ""} · average ${avg}%</small></div><div class="bars">${last.map((a) => `<span title="${esc(a.at)}" style="height:${Math.max(8, (a.score / a.total) * 100)}%;background:${SUB[s].c}"></span>`).join("")}</div></div>`;
+          return `<div class="sr"><div class="srh"><b style="color:${tc(s)}">${esc(SUB[s].n)}</b><small>${xs.length} quiz${xs.length > 1 ? "zes" : ""} · average ${avg}%</small></div><div class="bars">${last.map((a) => `<span title="${esc(a.at)}" style="height:${Math.max(8, (a.score / a.total) * 100)}%;background:${SUB[s].c}"></span>`).join("")}</div></div>`;
         })
         .join("") +
       `</div>`;
@@ -1528,29 +1567,31 @@
     SYL.forEach((g, gi) => {
       const ids = g[2].map((_, i) => gi + "-" + i),
         dn = ids.filter((x) => S.syl.includes(x)).length,
-        qc = chapters(g[0]);
-      h += `<div class="sub-h"><span style="color:${SUB[g[0]].c}">${esc(g[1])}</span><small>${dn} of ${ids.length}</small></div><div class="prog"><i style="width:${(dn / ids.length) * 100}%;background:${SUB[g[0]].c}"></i></div>`;
-      h += g[2]
-        .map((c, i) => {
-          const id = gi + "-" + i,
-            d = S.syl.includes(id),
-            has = hasLearn(g[0], c) || qc.includes(c);
-          const L2 = LN()[c] || {},
-            P2 = PX(c),
-            tags = [
-              P2.steps ? "Pictures" : "",
-              L2.t || P2.t || g[0] === "ma" ? "Lesson" : "",
-              L2.v ? "Video" : "",
-              L2.g || P2.g || bankQs(g[0], c).length || g[0] === "ma"
-                ? "Game"
-                : "",
-              qc.includes(c) ? "Quiz" : "",
-            ]
-              .filter(Boolean)
-              .join(" · ");
-          return `<div class="chr"><button class="ch tickonly${d ? " done" : ""}" data-s="${id}" aria-pressed="${d}" aria-label="Learned ${esc(c)}"><span class="box">${d ? "✓" : ""}</span></button><button class="chopen" data-open="${gi}|${i}"><span>${esc(c)}${!d && wk[id] === tw ? `<span class="ptag">This week</span>` : ""}</span><small>${esc(tags || "Study guide")}</small></button></div>`;
-        })
-        .join("");
+        qc = chapters(g[0]),
+        open = ids.some((id) => !S.syl.includes(id) && wk[id] === tw);
+      h += `<details class="subj"${open ? " open" : ""}><summary><div class="sub-h"><span style="color:${tc(g[0])}">${esc(g[1])}</span><small>${dn} of ${ids.length} done</small></div><div class="prog"><i style="width:${(dn / ids.length) * 100}%;background:${SUB[g[0]].c}"></i></div></summary>`;
+      h +=
+        g[2]
+          .map((c, i) => {
+            const id = gi + "-" + i,
+              d = S.syl.includes(id),
+              has = hasLearn(g[0], c) || qc.includes(c);
+            const L2 = LN()[c] || {},
+              P2 = PX(c),
+              tags = [
+                P2.steps ? "Pictures" : "",
+                L2.t || P2.t || g[0] === "ma" ? "Lesson" : "",
+                L2.v ? "Video" : "",
+                L2.g || P2.g || bankQs(g[0], c).length || g[0] === "ma"
+                  ? "Game"
+                  : "",
+                qc.includes(c) ? "Quiz" : "",
+              ]
+                .filter(Boolean)
+                .join(" · ");
+            return `<div class="chr"><span class="ch tickonly${d ? " done" : ""}" aria-hidden="true"><span class="box">${d ? "✓" : ""}</span></span><button class="chopen" data-open="${gi}|${i}"><span>${LT(c)}${d ? `<span class="sr-only"> (done)</span>` : ""}${!d && wk[id] === tw ? `<span class="ptag">This week</span>` : ""}</span><small>${esc(tags || "Study guide")}</small></button></div>`;
+          })
+          .join("") + `</details>`;
     });
     h += `<p><small>Al Quran and ICT pages were not in the syllabus pages we have. Follow your class for these.</small></p>`;
     return h;
@@ -1639,7 +1680,7 @@
   function vPics(P) {
     const st = P.steps[PIC.i],
       last = PIC.i === PIC.n - 1;
-    return `<div class="pic" role="img" aria-label="${esc(st.say)}">${st.svg}</div><div class="dots" aria-hidden="true">${P.steps.map((_, i) => `<i class="${i <= PIC.i ? "on" : ""}"></i>`).join("")}</div><p class="say">${esc(st.say)}</p><div class="picnav"><button class="go alt" data-pic="-1" ${PIC.i ? "" : "disabled"}>‹ Back</button><small>${PIC.i + 1} of ${PIC.n}</small>${last ? `<span class="st" aria-label="Finished">★</span>` : `<button class="go" data-pic="1">Next ›</button>`}</div>${last ? `<div class="fb good">You finished the picture lesson! Now play a game or take the quiz below.</div>` : ""}`;
+    return `<div class="pic" role="img" aria-label="Picture ${PIC.i + 1} of ${PIC.n}">${st.svg}</div><div class="dots" aria-hidden="true">${P.steps.map((_, i) => `<i class="${i <= PIC.i ? "on" : ""}"></i>`).join("")}</div><p class="say">${LT(st.say)}</p><p>${sayBtn(st.say)}${document.fullscreenEnabled ? ` <button class="mini" data-full="1">Bigger picture</button>` : ""}</p><div class="picnav"><button class="go alt" data-pic="-1" ${PIC.i ? "" : "disabled"}>‹ Back</button><small>${PIC.i + 1} of ${PIC.n}</small>${/<animate|<set /.test(st.svg) ? `<button class="mini" data-replay="1" aria-label="Play the moving picture again">▶ Play again</button>` : ""}${last ? `<span class="st" aria-label="Finished">★</span>` : `<button class="go" data-pic="1">Next ›</button>`}</div>${last ? `<div class="fb good">You finished the picture lesson! Now play a game or take the quiz below.</div>` : ""}`;
   }
   function vPlanBox(id, d) {
     const p = PL(),
@@ -1671,14 +1712,13 @@
     if (PIC.c !== c) PIC = { c, i: 0, n: (P.steps || []).length };
     const story = L.t || P.t || (sub === "ma" ? ML()[c] : "") || "";
     const guide = GUIDE[sub] ? GUIDE[sub](c) : "";
-    let h = `<button class="back" data-close="1">‹ All chapters</button><span class="tag" style="background:${SUB[sub].c}">${esc(SUB[sub].n)}</span><h2>${esc(c)}</h2>`;
+    let h = `<button class="back" data-close="1">‹ All chapters</button><span class="tag" style="background:${SUB[sub].c}">${esc(SUB[sub].n)}</span><h2>${LT(c)}</h2>`;
     h += `<div class="steps"><span>1 Learn</span><span>2 Play</span><span>3 Quiz</span></div>`;
-    h += vPlanBox(id, d);
     if (PIC.n) h += `<h3>Learn with pictures</h3>` + vPics(P);
     if (story)
-      h += `<h3>${PIC.n ? "Read" : "Learn"}</h3><div class="model"><p>${esc(story)}</p></div>`;
+      h += `<h3>${PIC.n ? "Read" : "Learn"}</h3><div class="model"><p>${LT(story)}</p></div>${sayBtn(story)}`;
     if (guide && !(sub === "ma" && story))
-      h += `<h3>${story || PIC.n ? "How to study it" : "Learn"}</h3><div class="model"><p>${esc(guide)}</p></div>`;
+      h += `<h3>${story || PIC.n ? "How to study it" : "Learn"}</h3><div class="model"><p>${LT(guide)}</p></div>`;
     if (L.v && L.v.length)
       h += `<h3>Watch</h3><ul class="vids">${L.v
         .map((v) => {
@@ -1708,7 +1748,7 @@
         h += gl
           .map(
             (x, k) =>
-              `<button class="go" data-play="${k}">Play: ${esc(x[1])}</button> `
+              `<button class="go" data-play="${k}">${{ order: "Play: put in order", match: "Play: match the pairs", sort: "Play: sort them" }[x[0]] || "Play"}</button> `
           )
           .join("");
         if (cards)
@@ -1719,6 +1759,7 @@
     if (qc.includes(c))
       h += `<h3>Quiz</h3><button class="go" data-qq="${sub}|${qc.indexOf(c)}">Take the quiz for this chapter</button><p><small>Get 2 or 3 stars and this chapter is done in your week plan.</small></p>`;
     h += `<p style="margin-top:18px"><button class="ch${d ? " done" : ""}" data-s="${id}" aria-pressed="${d}"><span class="box">${d ? "✓" : ""}</span><span>I have learned this chapter</span></button></p>`;
+    h += `<details class="more"><summary>Change my plan for this chapter</summary>${vPlanBox(id, d)}</details>`;
     return h;
   }
   function startGame(c, k) {
@@ -1937,7 +1978,35 @@
     h += `<h3>Add a record</h3><form id="rf" class="recform"><input id="rt" required placeholder="Title, for example Mid-term report 2026" aria-label="Title"><input id="rn" placeholder="Note (optional)" aria-label="Note"><input id="rfile" type="file" accept="image/*,application/pdf" multiple required aria-label="Photos or PDF"><button class="go" ${recBusy ? "disabled" : ""}>${recBusy ? "Saving…" : "Save"}</button></form>${recMsg ? `<div class="fb ${recMsg === "Saved." ? "good" : "nope"}">${esc(recMsg)}</div>` : ""}<p><small>Photos are made smaller before saving. You can pick several photos at once.</small></p><p><button class="mini" data-tab="syl">Open the final term syllabus</button> <button class="mini" data-tab="res">Open quiz results</button></p>`;
     return h;
   }
+  // Picture lessons may move (SVG animation). People who ask their device for
+  // less motion see the finished picture at once.
+  function motion() {
+    const still =
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (still)
+      document.querySelectorAll(".pic svg").forEach((sv) => {
+        try {
+          sv.setCurrentTime(60);
+          sv.pauseAnimations();
+        } catch {
+          /* not supported */
+        }
+      });
+  }
   function draw() {
+    draw0();
+    motion();
+  }
+  let lastTab = "";
+  function focusKey() {
+    const a = document.activeElement;
+    if (!a || !a.dataset) return null;
+    const k = Object.keys(a.dataset)[0];
+    return k ? [k, a.dataset[k]] : null;
+  }
+  function draw0() {
+    const fk = focusKey();
     head();
     const v = document.getElementById("view");
     if (API && !TOKEN && !skipLogin) {
@@ -1967,6 +2036,25 @@
     document.getElementById("daynav").hidden = tab !== "day";
     const ta = document.getElementById("ta");
     if (ta && !ta.disabled) ta.focus({ preventScroll: true });
+    else if (tab !== lastTab) {
+      const h2 = v.querySelector("h2");
+      if (h2 && lastTab) {
+        h2.tabIndex = -1;
+        h2.focus({ preventScroll: true });
+      }
+    } else if (fk) {
+      const attr =
+        "data-" + fk[0].replace(/[A-Z]/g, (m) => "-" + m.toLowerCase());
+      const el =
+        [...v.querySelectorAll("[" + attr + "]")].find(
+          (x) => x.getAttribute(attr) === fk[1]
+        ) || v.querySelector("[" + attr + "]");
+      if (el) el.focus({ preventScroll: true });
+    }
+    lastTab = tab;
+    const fb = v.querySelector(".fb"),
+      live = document.getElementById("live");
+    if (live) live.textContent = fb ? fb.textContent : "";
   }
   const goQuiz = (sub, ch) => {
     tab = "quiz";
@@ -1984,7 +2072,7 @@
     window.scrollTo(0, 0);
   };
   document.addEventListener("submit", (e) => {
-    if (e.target.id === "tf") {
+    if (e.target.id === "testf") {
       e.preventDefault();
       const d = document.getElementById("td").value,
         g = +document.getElementById("tg").value,
@@ -2081,6 +2169,23 @@
       p.tests = p.tests.filter((t) => t.id !== ds.tdel);
       planMsg = "";
       savePlan();
+      draw();
+      return;
+    }
+    if (ds.say !== undefined) {
+      speak(ds.say);
+      return;
+    }
+    if (ds.full) {
+      const el = document.querySelector(".pic");
+      try {
+        el && el.requestFullscreen && el.requestFullscreen();
+      } catch {
+        /* not allowed */
+      }
+      return;
+    }
+    if (ds.replay) {
       draw();
       return;
     }
