@@ -93,6 +93,13 @@
     sc: "sc",
     ar: "ar",
   };
+  const GROUP = { bn: 0, el: 1, en: 3, is: 4, sc: 6, ar: 7, ma: 8 };
+  const nextCh = (gi) => {
+    const g = SYL[gi];
+    if (!g) return 0;
+    const i = g[2].findIndex((_, j) => !S.syl.includes(gi + "-" + j));
+    return i < 0 ? 0 : i;
+  };
   const EXAM = ["bn", "el", "is", "ma"];
   const DN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const SYL = [
@@ -576,7 +583,7 @@
         "7:00 to 7:25 PM",
         "Block 1: Bangla, the six seasons",
         "Open Syllabus, then ‘রচনা: বাংলাদেশের ষড়ঋতু’. Read the lesson, play the seasons game, then take its quiz.",
-        { sub: "bn", tick: 1, quiz: "bn" }
+        { sub: "bn", tick: 1, quiz: "bn", learn: 0, learnAt: 11 }
       );
       add("f2", "7:25 to 7:35 PM", "Break: water and a snack", "", { calm: 1 });
       add(
@@ -584,7 +591,7 @@
         "7:35 to 7:55 PM",
         "Block 2: Maths times tables",
         "Take the Maths quiz on Times tables. Try for 3 stars!",
-        { sub: "ma", tick: 1, quiz: "ma" }
+        { sub: "ma", tick: 1, quiz: "ma", learn: 8, learnAt: 0 }
       );
       add("sal", "Evening", "Fill in my Salah report", "", {
         sub: "is",
@@ -633,6 +640,7 @@
         tick: 1,
         link: b[3],
         quiz: QMAP[b[0]],
+        learn: /practical/i.test(b[1]) ? 5 : GROUP[b[0]],
       });
     if (vac) {
       add(
@@ -1056,7 +1064,7 @@
       .map((i) => {
         const d = i.tick && doneOn(k, i.id),
           s = i.sub && SUB[i.sub];
-        return `<div class="it${d ? " done" : ""}${i.calm ? " calm" : ""}"><div class="tm">${esc(i.t)}</div><div>${s ? `<span class="tag" style="background:${s.c}">${esc(s.n)}</span>` : ""}<h3>${esc(i.name)}</h3>${i.what ? `<p>${esc(i.what)}</p>` : ""}<div class="acts">${i.quiz && QSUB.includes(i.quiz) ? `<button class="mini" data-q="${i.quiz}">Quick quiz</button>` : ""}${i.link ? `<a class="mini" href="${L[i.link]}" target="_blank" rel="noopener">Video help</a>` : ""}</div>${i.opt ? `<span class="opt">Extra, not needed for today's star</span>` : ""}</div>${i.tick ? `<button class="tick${d ? " done" : ""}" data-t="${i.id}" aria-pressed="${!!d}" aria-label="Mark ${esc(i.name)} done">${d ? "✓" : ""}</button>` : "<span></span>"}</div>`;
+        return `<div class="it${d ? " done" : ""}${i.calm ? " calm" : ""}"><div class="tm">${esc(i.t)}</div><div>${s ? `<span class="tag" style="background:${s.c}">${esc(s.n)}</span>` : ""}<h3>${esc(i.name)}</h3>${i.what ? `<p>${esc(i.what)}</p>` : ""}<div class="acts">${i.learn !== undefined ? `<button class="mini learnb" data-open="${i.learn}|${i.learnAt ?? nextCh(i.learn)}">Learn: ${esc(SYL[i.learn][2][i.learnAt ?? nextCh(i.learn)])}</button>` : ""}${i.quiz && QSUB.includes(i.quiz) ? `<button class="mini" data-q="${i.quiz}">Quick quiz</button>` : ""}${i.link ? `<a class="mini" href="${L[i.link]}" target="_blank" rel="noopener">Video help</a>` : ""}</div>${i.opt ? `<span class="opt">Extra, not needed for today's star</span>` : ""}</div>${i.tick ? `<button class="tick${d ? " done" : ""}" data-t="${i.id}" aria-pressed="${!!d}" aria-label="Mark ${esc(i.name)} done">${d ? "✓" : ""}</button>` : "<span></span>"}</div>`;
       })
       .join("");
     if (n.length && dn === n.length)
@@ -1188,10 +1196,33 @@
     ML = () => window.MATH_LEARN || {};
   let OPEN = null,
     G = null;
-  const hasLearn = (sub, c) => !!(LN()[c] || (sub === "ma" && ML()[c]));
+  const hasLearn = (sub, c) => true;
+  const GUIDE = {
+    bn: (c) =>
+      /পদ্য/.test(c)
+        ? "কবিতাটি তিনবার জোরে পড়ো। কবির নাম মুখস্থ করো। চার লাইন না দেখে লেখো। তারপর কবিতার মূলভাব দুই-তিন বাক্যে নিজের ভাষায় লেখো।"
+        : /গদ্য/.test(c)
+          ? "গল্পটি জোরে পড়ো। পাঁচটি নতুন শব্দ আর তার অর্থ খাতায় লেখো। তারপর গল্পে কী হলো তিনটি বাক্যে লেখো, আর বইয়ের প্রশ্নের উত্তর লেখো।"
+          : /রচনা/.test(c)
+            ? "রচনাটি পড়ো। পাঁচটি মূল পয়েন্ট খাতায় লেখো। তারপর বই না দেখে ভূমিকা, কয়েকটি অনুচ্ছেদ আর উপসংহার লেখো।"
+            : "বইয়ের অধ্যায়টি পড়ো, নিয়ম খাতায় লেখো, তারপর তিনটি উদাহরণ নিজে তৈরি করো।",
+    el: () =>
+      "Read the chapter aloud with a grown-up. Then say what happened in 3 sentences, and write 3 answers in full sentences. Write down 3 new words and what they mean.",
+    en: () =>
+      "Read the unit in your Learner's Book, then do its Workbook page. Write 3 sentences using what you learned.",
+    sp: () =>
+      "Look, say, cover, write, check: look at each word, say it, cover it, write it, then check it. Do the 10 words twice.",
+    is: () =>
+      "Read the chapter with a grown-up. Underline the key words. Say the main points aloud, then write 3 short answers. Check them with the book.",
+    sc: () =>
+      "Read the chapter, then do the Activity Book page. Draw and label one picture that explains the topic.",
+    ar: () =>
+      "Read the lesson aloud, learn its new words, and write 3 sentences of your own like the examples.",
+    ma: () => "Practise this topic from your class book.",
+  };
   function vSyl() {
     if (OPEN) return vChapter();
-    let h = `<h2>My final term syllabus</h2><p class="lead">Open a chapter to learn, play and take its quiz. Tick it when you can write answers about it.</p>`;
+    let h = `<h2>Learn</h2><p class="lead">Tap a chapter to learn it, play a game and take its quiz. Tick the box when you can write answers about it.</p>`;
     SYL.forEach((g, gi) => {
       const ids = g[2].map((_, i) => gi + "-" + i),
         dn = ids.filter((x) => S.syl.includes(x)).length,
@@ -1202,12 +1233,93 @@
           const id = gi + "-" + i,
             d = S.syl.includes(id),
             has = hasLearn(g[0], c) || qc.includes(c);
-          return `<div class="chr"><button class="ch${d ? " done" : ""}" data-s="${id}" aria-pressed="${d}"><span class="box">${d ? "✓" : ""}</span><span>${esc(c)}</span></button>${has ? `<button class="mini" data-open="${gi}|${i}">Open</button>` : ""}</div>`;
+          const L2 = LN()[c] || {},
+            tags = [
+              L2.t || g[0] === "ma" ? "Lesson" : "",
+              L2.v ? "Video" : "",
+              L2.g || bankQs(g[0], c).length || g[0] === "ma" ? "Game" : "",
+              qc.includes(c) ? "Quiz" : "",
+            ]
+              .filter(Boolean)
+              .join(" · ");
+          return `<div class="chr"><button class="ch tickonly${d ? " done" : ""}" data-s="${id}" aria-pressed="${d}" aria-label="Learned ${esc(c)}"><span class="box">${d ? "✓" : ""}</span></button><button class="chopen" data-open="${gi}|${i}"><span>${esc(c)}</span><small>${esc(tags || "Study guide")}</small></button></div>`;
         })
         .join("");
     });
     h += `<p><small>Al Quran and ICT pages were not in the syllabus pages we have. Follow your class for these.</small></p>`;
     return h;
+  }
+  const ytId = (u) => {
+    const m = /youtube\.com\/watch\?v=([\w-]{11})/.exec(u || "");
+    return m ? m[1] : "";
+  };
+  const YTDONE = {};
+  let ytApi = null,
+    ytPlayer = null;
+  function loadYT() {
+    if (ytApi) return ytApi;
+    ytApi = new Promise((ok, no) => {
+      if (window.YT && window.YT.Player) return ok(window.YT);
+      window.onYouTubeIframeAPIReady = () => ok(window.YT);
+      const sc = document.createElement("script");
+      sc.src = "https://www.youtube.com/iframe_api";
+      sc.onerror = () => {
+        ytApi = null;
+        no(new Error("The video could not load."));
+      };
+      document.head.appendChild(sc);
+    });
+    return ytApi;
+  }
+  async function playYT(id) {
+    const box = document.getElementById("yt-" + id);
+    if (!box) return;
+    box.innerHTML = `<div class="ytframe"><div id="ytp-${id}"></div></div><button class="mini" data-ytstop="${id}">Close the video</button>`;
+    try {
+      const YT = await loadYT();
+      if (ytPlayer) {
+        try {
+          ytPlayer.destroy();
+        } catch {
+          /* already gone */
+        }
+      }
+      ytPlayer = new YT.Player("ytp-" + id, {
+        host: "https://www.youtube-nocookie.com",
+        videoId: id,
+        width: "100%",
+        height: "100%",
+        playerVars: {
+          rel: 0,
+          modestbranding: 1,
+          playsinline: 1,
+          iv_load_policy: 3,
+          fs: 1,
+        },
+        events: {
+          onError: () => {
+            const b = document.getElementById("yt-" + id);
+            if (b)
+              b.innerHTML =
+                "<p>This video can't play here. Try another one.</p>";
+          },
+          onStateChange: (e) => {
+            if (e.data === 0) {
+              YTDONE[id] = 1;
+              try {
+                ytPlayer.destroy();
+              } catch {
+                /* gone */
+              }
+              ytPlayer = null;
+              draw();
+            }
+          },
+        },
+      });
+    } catch (e) {
+      box.innerHTML = `<p>${esc(e.message)}</p>`;
+    }
   }
   function vChapter() {
     const g = SYL[OPEN[0]],
@@ -1215,23 +1327,36 @@
       sub = g[0],
       L = LN()[c] || {},
       d = S.syl.includes(OPEN[0] + "-" + OPEN[1]);
-    const story = L.t || (sub === "ma" ? ML()[c] : "");
-    let h = `<button class="back" data-close="1">‹ Syllabus</button><span class="tag" style="background:${SUB[sub].c}">${esc(SUB[sub].n)}</span><h2>${esc(c)}</h2>`;
+    const story = L.t || (sub === "ma" ? ML()[c] : "") || "";
+    const guide = GUIDE[sub] ? GUIDE[sub](c) : "";
+    let h = `<button class="back" data-close="1">‹ All chapters</button><span class="tag" style="background:${SUB[sub].c}">${esc(SUB[sub].n)}</span><h2>${esc(c)}</h2>`;
     h += `<div class="steps"><span>1 Learn</span><span>2 Play</span><span>3 Quiz</span></div>`;
     if (story)
       h += `<h3>Learn</h3><div class="model"><p>${esc(story)}</p></div>`;
-    else
-      h += `<h3>Learn</h3><p>Read this chapter in your school book with a grown-up, then try the quiz.</p>`;
+    if (guide && !(sub === "ma" && story))
+      h += `<h3>${story ? "How to study it" : "Learn"}</h3><div class="model"><p>${esc(guide)}</p></div>`;
     if (L.v && L.v.length)
-      h += `<h3>Watch</h3><ul class="vids">${L.v.map((v) => `<li><a href="${esc(v[1])}" target="_blank" rel="noopener">${esc(v[0])}</a><br><small>${esc(v[2])}. Watch with a grown-up.</small></li>`).join("")}</ul>`;
+      h += `<h3>Watch</h3><ul class="vids">${L.v
+        .map((v) => {
+          const id = ytId(v[1]);
+          if (id && API)
+            return `<li><b>${esc(v[0])}</b><br><small>${esc(v[2])}. Plays here in the app.</small><div class="yt" id="yt-${id}">${YTDONE[id] ? `<p>Finished! Well done.</p><button class="mini" data-yt="${id}">Watch again</button>` : `<button class="go alt" data-yt="${id}">Play the video</button>`}</div></li>`;
+          return `<li><a href="${esc(v[1])}" target="_blank" rel="noopener">${esc(v[0])}</a><br><small>${esc(v[2])}. Watch with a grown-up.</small></li>`;
+        })
+        .join("")}</ul>`;
     if (sub === "ma")
       h += `<h3>Watch</h3><ul class="vids"><li><a href="https://thenational.academy/pupils/programmes/maths-primary-year-4/units" target="_blank" rel="noopener">Oak Year 4 Maths video lessons</a><br><small>Oak National Academy. Pick this topic.</small></li></ul>`;
-    if (L.g)
-      h +=
-        `<h3>Play</h3>` +
-        (G && G.ch === c
-          ? vGame()
-          : `<button class="go" data-play="1">Play: ${esc(L.g[1])}</button>`);
+    const cards = sub === "ma" ? 1 : bankQs(sub, c).length;
+    if (L.g || cards) {
+      h += `<h3>Play</h3>`;
+      if (G && G.ch === c) h += vGame();
+      else {
+        if (L.g)
+          h += `<button class="go" data-play="1">Play: ${esc(L.g[1])}</button> `;
+        if (cards)
+          h += `<button class="go alt" data-cards="1">Flash cards</button>`;
+      }
+    }
     const qc = chapters(sub);
     if (qc.includes(c))
       h += `<h3>Quiz</h3><button class="go" data-qq="${sub}|${qc.indexOf(c)}">Take the quiz for this chapter</button>`;
@@ -1273,8 +1398,34 @@
         msg: "",
       };
   }
+  function startCards(sub, c) {
+    const items =
+      sub === "ma"
+        ? Array.from({ length: 6 }, () => mathQ(c))
+        : shuf(bankQs(sub, c));
+    G = {
+      ch: c,
+      type: "cards",
+      prompt: "Read the question, say your answer aloud, then turn the card.",
+      items: items.map((q) => ({ q: q.q, a: q.a, why: q.why || "" })),
+      i: 0,
+      flip: 0,
+      knew: 0,
+    };
+  }
   function vGame() {
     let h = `<div class="game"><p class="lead">${esc(G.prompt)}</p>`;
+    if (G.type === "cards") {
+      if (G.i < G.items.length) {
+        const it = G.items[G.i];
+        h += `<small>Card ${G.i + 1} of ${G.items.length}</small><div class="card"><p class="qq">${esc(it.q)}</p>${G.flip ? `<p class="ans">${esc(it.a)}</p>${it.why ? `<p><small>${esc(it.why)}</small></p>` : ""}` : ""}</div>`;
+        h += G.flip
+          ? `<div class="opts"><button class="opt" data-gk="1">I knew it</button><button class="opt" data-gk="0">Not yet</button></div>`
+          : `<button class="go" data-gf="1">Turn the card</button>`;
+      } else
+        h += `<div class="fb good">You knew ${G.knew} of ${G.items.length}! <span class="st">★</span></div><button class="go" data-cards="1">Play again</button>`;
+      return h + `</div>`;
+    }
     const won =
       G.type === "order"
         ? G.got.length === G.want.length
@@ -1566,13 +1717,52 @@
     if (ds.open) {
       OPEN = ds.open.split("|").map(Number);
       G = null;
+      tab = "syl";
       draw();
       window.scrollTo(0, 0);
       return;
     }
     if (ds.close) {
+      try {
+        ytPlayer && ytPlayer.destroy();
+      } catch {
+        /* gone */
+      }
+      ytPlayer = null;
       OPEN = null;
       G = null;
+      draw();
+      return;
+    }
+    if (ds.yt) {
+      playYT(ds.yt);
+      return;
+    }
+    if (ds.ytstop) {
+      try {
+        ytPlayer && ytPlayer.destroy();
+      } catch {
+        /* gone */
+      }
+      ytPlayer = null;
+      draw();
+      return;
+    }
+    if (ds.cards) {
+      const g = SYL[OPEN[0]];
+      startCards(g[0], g[2][OPEN[1]]);
+      draw();
+      return;
+    }
+    if (ds.gf) {
+      G.flip = 1;
+      draw();
+      return;
+    }
+    if (ds.gk !== undefined) {
+      if (ds.gk === "1") G.knew++;
+      G.i++;
+      G.flip = 0;
       draw();
       return;
     }

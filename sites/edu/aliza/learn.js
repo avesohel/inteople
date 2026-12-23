@@ -247,12 +247,33 @@ window.LEARN = {
   },
   "11 The fast of Ramadan": {
     t: "Ramadan is the 9th month of the Islamic calendar. Muslims fast every day of Ramadan, read more Quran and try to do more good deeds.",
+    v: [
+      [
+        "Ramadan and harmony (Year 3 lesson)",
+        "https://www.thenational.academy/teachers/programmes/religious-education-primary-ks2/units/muslims-how-does-prayer-and-fasting-help-muslims-find-harmony/lessons/ramadan-and-harmony",
+        "Oak National Academy",
+      ],
+    ],
   },
   "12 Eid ul Fitr": {
     t: "Eid ul Fitr is the happy day at the end of Ramadan. Before the Eid prayer, Muslims give Zakat ul-Fitr so that poor families can celebrate too.",
+    v: [
+      [
+        "Why people celebrate Eid (lesson video)",
+        "https://www.thenational.academy/pupils/lessons/to-understand-why-people-celebrate-eid-6hj32e/video",
+        "Oak National Academy",
+      ],
+    ],
   },
   "13 Hajj and Eid ul Adha": {
     t: "Hajj is the journey to Makkah that Muslims make if they are able. It takes place in the month of Dhul Hijjah. Eid ul Adha remembers Prophet Ibrahim (AS), who was ready to sacrifice for Allah.",
+    v: [
+      [
+        "Hajj, a sacred duty for Muslims (Year 4 lesson)",
+        "https://www.thenational.academy/teachers/programmes/religious-education-primary-ks2/units/pilgrimage-why-might-some-people-visit-jerusalem-karbala-or-makkah/lessons/hajj-a-sacred-duty-for-muslims",
+        "Oak National Academy",
+      ],
+    ],
   },
   "21 The obligatory acts of Salah": {
     t: "Muslims pray five times a day: Fajr, Dhuhr, Asr, Maghrib and Isha. Before Salah we make Wudhu. Some acts of Salah are obligatory, such as standing, Ruku (bowing) and Sujud (prostration). Check the full list in your book.",
