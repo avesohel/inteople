@@ -1,7 +1,9 @@
 /**
  * Saved progress for the study planner at /sites/edu/aliza (also served at
- * edu.inteople.com/aliza). One family password, set as ALIZA_PASSWORD in
- * Netlify, signs a device in; the device then keeps a signed token for 180 days.
+ * edu.inteople.com/aliza). One family PIN (4 or more digits, or a longer
+ * password), set as ALIZA_PASSWORD in Netlify, signs a device in; the device
+ * then keeps a signed token for 180 days. Wrong tries are limited: 5 from one
+ * address lock it for 15 minutes, and 30 in a day lock sign-in for an hour.
  *
  *   POST /api/aliza/login        { password } -> { token }
  *   GET  /api/aliza/state        -> { days, syl, att }
@@ -185,9 +187,42 @@ async function recordFile(store, id) {
   });
 }
 
+const LOCAL_TRIES = 5;
+const LOCAL_LOCK_MS = 15 * 60 * 1000;
+const GLOBAL_TRIES = 30;
+const GLOBAL_LOCK_MS = 60 * 60 * 1000;
+
+/** Counts wrong tries per address and overall, so a short PIN can't be guessed. */
+async function lockState(store, ip) {
+  const key = `meta/fails/${digest(ip || "unknown")
+    .toString("hex")
+    .slice(0, 16)}`;
+  const now = Date.now();
+  const local = (await store.get(key, { type: "json" })) || { n: 0, until: 0 };
+  const all = (await store.get("meta/fails-all", { type: "json" })) || {
+    n: 0,
+    since: now,
+    until: 0,
+  };
+  if (now - all.since > 864e5) Object.assign(all, { n: 0, since: now });
+  return { key, local, all, now };
+}
+
+async function noteFailure(store, state) {
+  const { key, local, all, now } = state;
+  local.n += 1;
+  if (local.n >= LOCAL_TRIES)
+    Object.assign(local, { n: 0, until: now + LOCAL_LOCK_MS });
+  all.n += 1;
+  if (all.n >= GLOBAL_TRIES)
+    Object.assign(all, { n: 0, since: now, until: now + GLOBAL_LOCK_MS });
+  await store.setJSON(key, local);
+  await store.setJSON("meta/fails-all", all);
+}
+
 export default async (request, context) => {
   const password = process.env.ALIZA_PASSWORD || "";
-  if (password.length < 8)
+  if (password.length < 4)
     return fail(503, "Saving is not set up yet. Ask a grown-up.");
 
   const url = new URL(request.url);
@@ -201,10 +236,21 @@ export default async (request, context) => {
 
   try {
     if (route === "POST login") {
+      const state = await lockState(store, context?.ip);
+      const waitMs = Math.max(state.local.until, state.all.until) - state.now;
+      if (waitMs > 0)
+        return fail(
+          429,
+          `Too many wrong tries. Please wait ${Math.ceil(waitMs / 60000)} minutes and try again.`
+        );
       const body = await request.json().catch(() => ({}));
-      const given = typeof body.password === "string" ? body.password : "";
-      if (!timingSafeEqual(digest(given), digest(password)))
-        return fail(401, "That password isn't right. Try again.");
+      const given =
+        typeof body.password === "string" ? body.password.trim() : "";
+      if (!timingSafeEqual(digest(given), digest(password))) {
+        await noteFailure(store, state);
+        return fail(401, "That PIN isn't right. Try again.");
+      }
+      if (state.local.n) await store.setJSON(state.key, { n: 0, until: 0 });
       return json({ token: await issueToken(store, password) });
     }
 
