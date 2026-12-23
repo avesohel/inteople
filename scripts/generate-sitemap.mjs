@@ -40,6 +40,7 @@ const SPECIAL = {
 };
 const OMIT = new Set([
   "sites/brdb/index.html", // noindex subdomain, not yet public
+  "sites/edu/aliza/index.html", // noindex personal study planner
 ]);
 
 /** Recursively collect .html files, skipping excluded dirs. */

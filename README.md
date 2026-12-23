@@ -137,6 +137,9 @@ Each subdomain venture is a folder under `sites/` served by a rewrite in `netlif
 
 - `edu.inteople.com` → `sites/edu/` (also reachable at `inteople.com/edu/`).
 - `brdb.inteople.com` → `sites/brdb/` (placeholder page).
+- `edu.inteople.com/aliza` → `sites/edu/aliza/` (also at `inteople.com/edu/aliza/`): a personal study
+  planner, `noindex` and not in the sitemap. Progress is saved by `netlify/functions/aliza.mjs` in the
+  private `aliza-study` Blobs store, behind the family password in `ALIZA_PASSWORD`.
 
 Subdomain rewrites stay **inert** until the Netlify domain alias + DNS CNAME exist — adding the
 rule early is harmless. To add another subdomain: create `sites/<name>/index.html`, then add a
