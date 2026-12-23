@@ -11,3 +11,11 @@ export function applicationStore(context) {
     ? getStore(options)
     : getDeployStore(options);
 }
+
+/** Saved progress for the study planner at /sites/edu/aliza. Private too. */
+export function alizaStore(context) {
+  const options = { name: "aliza-study", consistency: "strong" };
+  return context?.deploy?.context === "production"
+    ? getStore(options)
+    : getDeployStore(options);
+}

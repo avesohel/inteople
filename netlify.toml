@@ -74,6 +74,23 @@
   status = 200
   force = true
 
+# Subdomain path: edu.inteople.com/aliza serves a personal study planner
+# from /sites/edu/aliza (noindex, not in the sitemap). Its scripts load by
+# absolute path from /sites/edu/aliza/, so they work on both hosts.
+# INERT until the Netlify domain alias + DNS CNAME for edu.inteople.com exist;
+# until then it is reachable at inteople.com/edu/aliza/ via the /edu/* rewrite.
+[[redirects]]
+  from = "https://edu.inteople.com/aliza"
+  to = "/sites/edu/aliza/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "https://edu.inteople.com/aliza/*"
+  to = "/sites/edu/aliza/:splat"
+  status = 200
+  force = true
+
 # Subdomain: serve brdb.inteople.com root from /sites/brdb.
 # INERT until a Netlify domain alias + DNS CNAME for brdb.inteople.com exist.
 [[redirects]]
