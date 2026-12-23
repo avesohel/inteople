@@ -230,6 +230,11 @@
     "Perimeter",
     "Word problems",
   ];
+  SYL.push([
+    "ma",
+    "Maths practice (the school's Maths pages were not sent)",
+    MT,
+  ]);
 
   const pad = (n) => String(n).padStart(2, "0");
   const ymd = (d) =>
@@ -560,6 +565,37 @@
         { sub: "rd", tick: 1 }
       );
       return { it, note, label: "Saturday review" };
+    }
+    if (k === "2026-12-23") {
+      note.unshift([
+        "Your first day!",
+        "Tonight is short and fun: one Bangla chapter and a Maths game. Then the full plan starts tomorrow morning.",
+      ]);
+      add(
+        "f1",
+        "7:00 to 7:25 PM",
+        "Block 1: Bangla, the six seasons",
+        "Open Syllabus, then ‘রচনা: বাংলাদেশের ষড়ঋতু’. Read the lesson, play the seasons game, then take its quiz.",
+        { sub: "bn", tick: 1, quiz: "bn" }
+      );
+      add("f2", "7:25 to 7:35 PM", "Break: water and a snack", "", { calm: 1 });
+      add(
+        "f3",
+        "7:35 to 7:55 PM",
+        "Block 2: Maths times tables",
+        "Take the Maths quiz on Times tables. Try for 3 stars!",
+        { sub: "ma", tick: 1, quiz: "ma" }
+      );
+      add("sal", "Evening", "Fill in my Salah report", "", {
+        sub: "is",
+        tick: 1,
+      });
+      add("read", "8:30 to 8:45 PM", "Reading", "Any book you like.", {
+        sub: "rd",
+        tick: 1,
+      });
+      add("bed", "9:00 PM", "Bedtime", "", { calm: 1 });
+      return { it, note, label: "First day" };
     }
     const D = DAYS[w].slice();
     let b2 = D[1];
@@ -1084,8 +1120,14 @@
       .join("")}</tbody></table></div>`;
     return h;
   }
+  const LN = () => window.LEARN || {},
+    ML = () => window.MATH_LEARN || {};
+  let OPEN = null,
+    G = null;
+  const hasLearn = (sub, c) => !!(LN()[c] || (sub === "ma" && ML()[c]));
   function vSyl() {
-    let h = `<h2>My final term syllabus</h2><p class="lead">Tick a chapter when you have learned it and can write answers about it.</p>`;
+    if (OPEN) return vChapter();
+    let h = `<h2>My final term syllabus</h2><p class="lead">Open a chapter to learn, play and take its quiz. Tick it when you can write answers about it.</p>`;
     SYL.forEach((g, gi) => {
       const ids = g[2].map((_, i) => gi + "-" + i),
         dn = ids.filter((x) => S.syl.includes(x)).length,
@@ -1095,13 +1137,114 @@
         .map((c, i) => {
           const id = gi + "-" + i,
             d = S.syl.includes(id),
-            ci = qc.indexOf(c);
-          return `<div class="chr"><button class="ch${d ? " done" : ""}" data-s="${id}" aria-pressed="${d}"><span class="box">${d ? "✓" : ""}</span><span>${esc(c)}</span></button>${ci >= 0 ? `<button class="mini" data-qq="${g[0]}|${ci}">Quiz</button>` : ""}</div>`;
+            has = hasLearn(g[0], c) || qc.includes(c);
+          return `<div class="chr"><button class="ch${d ? " done" : ""}" data-s="${id}" aria-pressed="${d}"><span class="box">${d ? "✓" : ""}</span><span>${esc(c)}</span></button>${has ? `<button class="mini" data-open="${gi}|${i}">Open</button>` : ""}</div>`;
         })
         .join("");
     });
-    h += `<p><small>Maths, Al Quran and ICT pages were not in the syllabus pages we have. Follow your class for these.</small></p>`;
+    h += `<p><small>Al Quran and ICT pages were not in the syllabus pages we have. Follow your class for these.</small></p>`;
     return h;
+  }
+  function vChapter() {
+    const g = SYL[OPEN[0]],
+      c = g[2][OPEN[1]],
+      sub = g[0],
+      L = LN()[c] || {},
+      d = S.syl.includes(OPEN[0] + "-" + OPEN[1]);
+    const story = L.t || (sub === "ma" ? ML()[c] : "");
+    let h = `<button class="back" data-close="1">‹ Syllabus</button><span class="tag" style="background:${SUB[sub].c}">${esc(SUB[sub].n)}</span><h2>${esc(c)}</h2>`;
+    h += `<div class="steps"><span>1 Learn</span><span>2 Play</span><span>3 Quiz</span></div>`;
+    if (story)
+      h += `<h3>Learn</h3><div class="model"><p>${esc(story)}</p></div>`;
+    else
+      h += `<h3>Learn</h3><p>Read this chapter in your school book with a grown-up, then try the quiz.</p>`;
+    if (L.v && L.v.length)
+      h += `<h3>Watch</h3><ul class="vids">${L.v.map((v) => `<li><a href="${esc(v[1])}" target="_blank" rel="noopener">${esc(v[0])}</a><br><small>${esc(v[2])}. Watch with a grown-up.</small></li>`).join("")}</ul>`;
+    if (sub === "ma")
+      h += `<h3>Watch</h3><ul class="vids"><li><a href="https://thenational.academy/pupils/programmes/maths-primary-year-4/units" target="_blank" rel="noopener">Oak Year 4 Maths video lessons</a><br><small>Oak National Academy. Pick this topic.</small></li></ul>`;
+    if (L.g)
+      h +=
+        `<h3>Play</h3>` +
+        (G && G.ch === c
+          ? vGame()
+          : `<button class="go" data-play="1">Play: ${esc(L.g[1])}</button>`);
+    const qc = chapters(sub);
+    if (qc.includes(c))
+      h += `<h3>Quiz</h3><button class="go" data-qq="${sub}|${qc.indexOf(c)}">Take the quiz for this chapter</button>`;
+    h += `<p style="margin-top:18px"><button class="ch${d ? " done" : ""}" data-s="${OPEN[0]}-${OPEN[1]}" aria-pressed="${d}"><span class="box">${d ? "✓" : ""}</span><span>I have learned this chapter</span></button></p>`;
+    return h;
+  }
+  function startGame(c) {
+    const gm = LN()[c].g;
+    if (gm[0] === "order")
+      G = {
+        ch: c,
+        type: "order",
+        prompt: gm[1],
+        want: gm[2],
+        pool: shuf(gm[2]),
+        got: [],
+        msg: "",
+      };
+    if (gm[0] === "match")
+      G = {
+        ch: c,
+        type: "match",
+        prompt: gm[1],
+        pairs: gm[2],
+        right: shuf(gm[2].map((p) => p[1])),
+        sel: null,
+        got: [],
+        msg: "",
+      };
+    if (gm[0] === "sort")
+      G = {
+        ch: c,
+        type: "sort",
+        prompt: gm[1],
+        bins: gm[2],
+        items: shuf(gm[3]),
+        i: 0,
+        ok: 0,
+        msg: "",
+      };
+  }
+  function vGame() {
+    let h = `<div class="game"><p class="lead">${esc(G.prompt)}</p>`;
+    const won =
+      G.type === "order"
+        ? G.got.length === G.want.length
+        : G.type === "match"
+          ? G.got.length === G.pairs.length
+          : G.i >= G.items.length;
+    if (G.type === "order") {
+      h += `<div class="chips">${G.got.map((x, i) => `<span class="chip2 ok">${i + 1}. ${esc(x)}</span>`).join("")}</div>`;
+      if (!won)
+        h += `<div class="opts">${G.pool
+          .filter((x) => !G.got.includes(x))
+          .map(
+            (x) => `<button class="opt" data-gp="${esc(x)}">${esc(x)}</button>`
+          )
+          .join("")}</div>`;
+    }
+    if (G.type === "match" && !won) {
+      h += `<div class="mgrid"><div class="opts">${G.pairs.map((p, i) => (G.got.includes(i) ? `<span class="opt right">${esc(p[0])}</span>` : `<button class="opt${G.sel === i ? " sel" : ""}" data-gl="${i}">${esc(p[0])}</button>`)).join("")}</div><div class="opts">${G.right
+        .map((r) => {
+          const i = G.pairs.findIndex((p) => p[1] === r);
+          return G.got.includes(i)
+            ? `<span class="opt right">${esc(r)}</span>`
+            : `<button class="opt" data-gr="${esc(r)}">${esc(r)}</button>`;
+        })
+        .join("")}</div></div>`;
+    }
+    if (G.type === "sort" && !won) {
+      h += `<p class="qq">${esc(G.items[G.i][0])}</p><div class="opts">${G.bins.map((b, i) => `<button class="opt" data-gb="${i}">${esc(b)}</button>`).join("")}</div>`;
+    }
+    if (G.msg)
+      h += `<div class="fb ${G.msgOk ? "good" : "nope"}">${esc(G.msg)}</div>`;
+    if (won)
+      h += `<div class="fb good">You did it! <span class="st">★</span></div><button class="go" data-play="1">Play again</button>`;
+    return h + `</div>`;
   }
   function vLinks() {
     return `<div class="links"><h2>Helpful links</h2><p class="lead">Use these with a grown-up, for about 20 minutes a day. Your school books come first.</p><ul>
@@ -1239,6 +1382,72 @@
       draw();
       return;
     }
+    if (ds.open) {
+      OPEN = ds.open.split("|").map(Number);
+      G = null;
+      draw();
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (ds.close) {
+      OPEN = null;
+      G = null;
+      draw();
+      return;
+    }
+    if (ds.play) {
+      startGame(SYL[OPEN[0]][2][OPEN[1]]);
+      draw();
+      return;
+    }
+    if (ds.gp !== undefined) {
+      const want = G.want[G.got.length];
+      if (ds.gp === want) {
+        G.got.push(want);
+        G.msg = "";
+      } else {
+        G.msg = "Not yet. Which one comes next?";
+        G.msgOk = 0;
+      }
+      draw();
+      return;
+    }
+    if (ds.gl !== undefined) {
+      G.sel = +ds.gl;
+      G.msg = "";
+      draw();
+      return;
+    }
+    if (ds.gr !== undefined) {
+      if (G.sel === null) {
+        G.msg = "Tap a word on the left first.";
+        G.msgOk = 0;
+      } else if (G.pairs[G.sel][1] === ds.gr) {
+        G.got.push(G.sel);
+        G.sel = null;
+        G.msg = "Yes!";
+        G.msgOk = 1;
+      } else {
+        G.msg = "Not a match. Try again.";
+        G.msgOk = 0;
+      }
+      draw();
+      return;
+    }
+    if (ds.gb !== undefined) {
+      const it = G.items[G.i];
+      if (+ds.gb === it[1]) {
+        G.ok++;
+        G.msg = "Right!";
+        G.msgOk = 1;
+      } else {
+        G.msg = `Not quite: ${it[0]} goes in "${G.bins[it[1]]}".`;
+        G.msgOk = 0;
+      }
+      G.i++;
+      draw();
+      return;
+    }
     if (ds.skip) {
       skipLogin = true;
       draw();
@@ -1297,13 +1506,17 @@
       tab = d.tab;
       if (d.cur) cur = at(d.cur);
       if (d.Q) Q = d.Q;
+      if (d.OPEN) OPEN = d.OPEN;
+      if (d.G) G = d.G;
     }
     draw();
     if (API) serverSync();
     else connect();
   };
   if (hot && hot.snapshot)
-    hot.snapshot(() => JSON.parse(JSON.stringify({ tab, cur: ymd(cur), Q })));
+    hot.snapshot(() =>
+      JSON.parse(JSON.stringify({ tab, cur: ymd(cur), Q, OPEN, G }))
+    );
   if (hot && hot.ready) hot.ready(start);
   else start(hot && hot.data);
 }

@@ -570,6 +570,55 @@
         font-size: 20px;
         margin: 20px 0 8px;
       }
+      .steps {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin: 4px 0 8px;
+      }
+      .steps span {
+        background: var(--card);
+        border-radius: 99px;
+        padding: 2px 12px;
+        font-weight: 600;
+        font-size: 15px;
+      }
+      .vids {
+        padding-left: 20px;
+      }
+      .vids li {
+        margin-bottom: 10px;
+      }
+      .vids a {
+        color: var(--sky);
+        font-weight: 600;
+      }
+      .game {
+        background: var(--card);
+        border-radius: 18px;
+        padding: 14px;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+      .chip2 {
+        border-radius: 12px;
+        padding: 4px 10px;
+        font-weight: 600;
+        background: light-dark(#e5f8ee, #123a29);
+      }
+      .mgrid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 10px;
+      }
+      .opt.sel {
+        border-color: var(--sky);
+        background: light-dark(#e6efff, #1b2f55);
+      }
     </style>
   </head>
   <body>
@@ -617,6 +666,7 @@
       window.ALIZA_API = "/api/aliza";
     </script>
     <script src="/sites/edu/aliza/bank.js"></script>
+    <script src="/sites/edu/aliza/learn.js"></script>
     <script src="/sites/edu/aliza/app.js"></script>
   </body>
 </html>
