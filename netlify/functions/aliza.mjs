@@ -8,6 +8,10 @@
  *   PUT  /api/aliza/day/<date>   { done: [...] }  ticks for one day
  *   PUT  /api/aliza/syl          { done: [...] }  syllabus checklist
  *   POST /api/aliza/att          { ...attempt }   one quiz result
+ *   GET  /api/aliza/rec          -> { records }   report cards, syllabus pages
+ *   POST /api/aliza/rec          { title, note, day, file: { type, data } }
+ *   GET  /api/aliza/rec/<id>/file
+ *   DELETE /api/aliza/rec/<id>
  *
  * Progress is kept in a private Netlify Blobs store. Changing ALIZA_PASSWORD
  * signs every device out.
@@ -24,6 +28,8 @@ const TOKEN_DAYS = 180;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const ID = /^[a-z0-9]{6,24}$/;
 const ITEM = /^[a-z0-9-]{1,12}$/;
+const FILE_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
+const MAX_FILE = 4 * 1024 * 1024;
 
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -101,7 +107,10 @@ function cleanAttempt(a) {
       typed: w.typed ? 1 : 0,
       sub: text(w.sub, 4),
       ch: text(w.ch, 80),
+      why: text(w.why, 400),
+      fixed: w.fixed ? 1 : 0,
     })),
+    learned: Math.max(0, Math.min(50, Number(a.learned) || 0)),
     right: Array.isArray(a.right)
       ? a.right.slice(0, 20).map((q) => text(q, 240))
       : undefined,
@@ -124,6 +133,56 @@ async function readState(store) {
   att.sort((x, y) => (x.at < y.at ? -1 : 1));
   const syl = (await store.get("syl", { type: "json" }))?.done || [];
   return { days, syl, att };
+}
+
+async function listRecords(store) {
+  const records = [];
+  const { blobs } = await store.list({ prefix: "rec/" });
+  for (const { key } of blobs) {
+    if (!key.endsWith("/meta")) continue;
+    const meta = await store.get(key, { type: "json" });
+    if (meta) records.push(meta);
+  }
+  records.sort((x, y) => (x.added < y.added ? 1 : -1));
+  return { records };
+}
+
+async function addRecord(store, body) {
+  const title = text(body.title, 120).trim();
+  const type = body.file?.type;
+  const data = typeof body.file?.data === "string" ? body.file.data : "";
+  if (!title || !FILE_TYPES.includes(type) || !data)
+    return fail(400, "Add a title and a photo or PDF.");
+  const bytes = Buffer.from(data, "base64");
+  if (!bytes.length || bytes.length > MAX_FILE)
+    return fail(413, "That file is too big. Try a photo instead.");
+  const id = Date.now().toString(36) + randomBytes(4).toString("hex");
+  const meta = {
+    id,
+    title,
+    note: text(body.note, 300),
+    day: DATE.test(body.day || "")
+      ? body.day
+      : new Date().toISOString().slice(0, 10),
+    type,
+    size: bytes.length,
+    added: new Date().toISOString(),
+  };
+  await store.set(`rec/${id}/file`, bytes, { metadata: { type } });
+  await store.setJSON(`rec/${id}/meta`, meta);
+  return json({ ok: true, record: meta });
+}
+
+async function recordFile(store, id) {
+  const meta = await store.get(`rec/${id}/meta`, { type: "json" });
+  const file = await store.get(`rec/${id}/file`, { type: "arrayBuffer" });
+  if (!meta || !file) return fail(404, "Not found.");
+  return new Response(file, {
+    headers: {
+      "Content-Type": meta.type,
+      "Cache-Control": "private, no-store",
+    },
+  });
 }
 
 export default async (request, context) => {
@@ -153,6 +212,14 @@ export default async (request, context) => {
       return fail(401, "Please sign in again.");
 
     if (route === "GET state") return json(await readState(store));
+    if (route === "GET rec" && !parts[1]) return json(await listRecords(store));
+    if (route === "GET rec" && ID.test(parts[1] || "") && parts[2] === "file")
+      return await recordFile(store, parts[1]);
+    if (route === "DELETE rec" && ID.test(parts[1] || "")) {
+      await store.delete(`rec/${parts[1]}/meta`);
+      await store.delete(`rec/${parts[1]}/file`);
+      return json({ ok: true });
+    }
 
     const body = await request.json().catch(() => null);
     if (!body) return fail(400, "Nothing to save.");
@@ -169,6 +236,7 @@ export default async (request, context) => {
       await store.setJSON("syl", { done });
       return json({ ok: true });
     }
+    if (route === "POST rec") return await addRecord(store, body);
     if (route === "POST att") {
       const attempt = cleanAttempt(body);
       if (!attempt) return fail(400, "Not saved.");

@@ -619,6 +619,41 @@
         border-color: var(--sky);
         background: light-dark(#e6efff, #1b2f55);
       }
+      .why {
+        border-left: 4px solid var(--sun);
+      }
+      .again {
+        color: var(--coral);
+        font-weight: 600;
+      }
+      .recrow {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .recrow .row {
+        flex: 1;
+      }
+      .recform {
+        display: grid;
+        gap: 10px;
+      }
+      .recform input {
+        font: inherit;
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 2px solid var(--line);
+        background: var(--bg);
+        color: var(--ink);
+        min-height: 48px;
+      }
+      .recimg {
+        display: block;
+        max-width: 100%;
+        height: auto;
+        border-radius: 10px;
+        margin-top: 8px;
+      }
     </style>
   </head>
   <body>
@@ -656,6 +691,14 @@
         </button>
         <button type="button" role="tab" id="t-links" aria-selected="false">
           Links
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="t-rec"
+          aria-selected="false"
+          hidden>
+          Records
         </button>
       </div>
     </div>
