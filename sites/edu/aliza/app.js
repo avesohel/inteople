@@ -1581,7 +1581,7 @@
               tags = [
                 P2.steps ? "Pictures" : "",
                 L2.t || P2.t || g[0] === "ma" ? "Lesson" : "",
-                L2.v ? "Video" : "",
+                L2.v || (window.VIDS || {})[c] ? "Video" : "",
                 L2.g || P2.g || bankQs(g[0], c).length || g[0] === "ma"
                   ? "Game"
                   : "",
@@ -1719,16 +1719,15 @@
       h += `<h3>${PIC.n ? "Read" : "Learn"}</h3><div class="model"><p>${LT(story)}</p></div>${sayBtn(story)}`;
     if (guide && !(sub === "ma" && story))
       h += `<h3>${story || PIC.n ? "How to study it" : "Learn"}</h3><div class="model"><p>${LT(guide)}</p></div>`;
-    if (L.v && L.v.length)
-      h += `<h3>Watch</h3><ul class="vids">${L.v
-        .map((v) => {
-          const yid = ytId(v[1]);
-          if (yid && API)
-            return `<li><b>${esc(v[0])}</b><br><small>${esc(v[2])}. Plays here in the app.</small><div class="yt" id="yt-${yid}">${YTDONE[yid] ? `<p>Finished! Well done.</p><button class="mini" data-yt="${yid}">Watch again</button>` : `<button class="go alt" data-yt="${yid}">Play the video</button>`}</div></li>`;
-          return `<li><a href="${esc(v[1])}" target="_blank" rel="noopener">${esc(v[0])}</a><br><small>${esc(v[2])}. Watch with a grown-up.</small></li>`;
-        })
-        .join("")}</ul>`;
-    if (sub === "ma")
+    const VV = (L.v || []).concat((window.VIDS || {})[c] || []);
+    if (VV.length)
+      h += `<h3>Watch</h3><ul class="vids">${VV.map((v) => {
+        const yid = ytId(v[1]);
+        if (yid && API)
+          return `<li><b>${esc(v[0])}</b><br><small>${esc(v[2])}. Plays here in the app.</small><div class="yt" id="yt-${yid}">${YTDONE[yid] ? `<p>Finished! Well done.</p><button class="mini" data-yt="${yid}">Watch again</button>` : `<button class="go alt" data-yt="${yid}">Play the video</button>`}</div></li>`;
+        return `<li><a href="${esc(v[1])}" target="_blank" rel="noopener">${esc(v[0])}</a><br><small>${esc(v[2])}. Watch with a grown-up.</small></li>`;
+      }).join("")}</ul>`;
+    if (sub === "ma" && !VV.length)
       h += `<h3>Watch</h3><ul class="vids"><li><a href="https://thenational.academy/pupils/programmes/maths-primary-year-4/units" target="_blank" rel="noopener">Oak Year 4 Maths video lessons</a><br><small>Oak National Academy. Pick this topic.</small></li></ul>`;
     if (P.src && P.src.length)
       h += `<h3>Read and explore</h3><ul class="vids">${P.src
