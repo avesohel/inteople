@@ -97,8 +97,8 @@
   const nextCh = (gi) => {
     const g = SYL[gi];
     if (!g) return 0;
-    const i = g[2].findIndex((_, j) => !S.syl.includes(gi + "-" + j));
-    return i < 0 ? 0 : i;
+    const id = planOrder(gi).find((x) => !S.syl.includes(x));
+    return id ? +id.split("-")[1] : 0;
   };
   const EXAM = ["bn", "el", "is", "ma"];
   const DN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -276,7 +276,7 @@
   };
 
   // ---------- storage ----------
-  let S = { days: {}, syl: [], att: [] };
+  let S = { days: {}, syl: [], att: [], plan: null };
   try {
     const r = localStorage.getItem("aliza-plan-v1");
     if (r) S = Object.assign(S, JSON.parse(r));
@@ -284,6 +284,8 @@
     /* storage off */
   }
   if (!Array.isArray(S.att)) S.att = [];
+  if (!S.plan || typeof S.plan !== "object")
+    S.plan = { now: [], later: [], done: {}, tests: [] };
   let DB = null,
     where = "this device";
   const saveLocal = () => {
@@ -352,6 +354,14 @@
         /* try later */
       }
     }
+    if (S.dirty.plan) {
+      try {
+        await call("PUT", "/plan", { plan: PL() });
+        S.dirty.plan = 0;
+      } catch {
+        /* try later */
+      }
+    }
     for (const id of Object.keys(S.dirty.att)) {
       const a = S.att.find((t) => t.id === id);
       if (!a) {
@@ -377,6 +387,10 @@
       if (!S.dirty.syl) {
         if (st.syl.length) S.syl = st.syl;
         else if (S.syl.length) S.dirty.syl = 1;
+      }
+      if (!S.dirty.plan) {
+        if (st.plan) S.plan = st.plan;
+        else if (planUsed()) S.dirty.plan = 1;
       }
       const ids = new Set(st.att.map((a) => a.id));
       for (const a of st.att)
@@ -419,6 +433,12 @@
     put("syl/main", { done: S.syl });
     pushDirty();
   }
+  function savePlan() {
+    if (API) S.dirty.plan = 1;
+    saveLocal();
+    put("syl/plan", PL());
+    pushDirty();
+  }
   function saveAtt(a) {
     if (API) S.dirty.att[a.id] = 1;
     saveLocal();
@@ -434,11 +454,12 @@
       const timer = new Promise((_, no) =>
         setTimeout(() => no(new Error("slow")), 10000)
       );
-      const [d, s, a] = await Promise.race([
+      const [d, s, a, pl] = await Promise.race([
         Promise.all([
           db.collection("days").get(),
           db.doc("syl/main").get(),
           db.collection("att").get(),
+          db.doc("syl/plan").get(),
         ]),
         timer,
       ]);
@@ -468,6 +489,10 @@
         }
       }
       for (const t of S.att) if (!ids[t.id]) put("att/" + t.id, t);
+      if (pl && pl.exists) {
+        const v = pl.data();
+        if (v && typeof v === "object") S.plan = JSON.parse(JSON.stringify(v));
+      } else if (planUsed()) put("syl/plan", PL());
       S.att.sort((x, y) => (x.at < y.at ? -1 : 1));
       saveLocal();
       draw();
@@ -475,6 +500,258 @@
       DB = null;
       where = "this device";
     }
+  }
+
+  // ---------- weekly plan ----------
+  // The final term syllabus is spread over the weeks from Dec 26 to Apr 30, so
+  // May is free for revision. Weeks start on Saturday. Winter vacation weeks get
+  // a little more, Ramadan weeks a little less. Chapters taught in class "now"
+  // come first, chapters moved "later" go last, and what is left is spread
+  // again over the weeks that remain, so she still finishes by April 30.
+  const WK0 = "2026-12-26",
+    WKN = 18;
+  function PL() {
+    const p = S.plan;
+    p.now = Array.isArray(p.now) ? p.now : [];
+    p.later = Array.isArray(p.later) ? p.later : [];
+    p.done = p.done && typeof p.done === "object" ? p.done : {};
+    p.tests = Array.isArray(p.tests) ? p.tests : [];
+    return p;
+  }
+  const planUsed = () => {
+    const p = PL();
+    return !!(
+      p.now.length ||
+      p.later.length ||
+      p.tests.length ||
+      Object.keys(p.done).length
+    );
+  };
+  const today = () => {
+    const d = new Date();
+    d.setHours(12, 0, 0, 0);
+    return d;
+  };
+  const wkOf = (d) => Math.max(0, weeksFrom(d, WK0));
+  const wkStart = (w) => {
+    const d = at(WK0);
+    d.setDate(d.getDate() + 7 * w);
+    return d;
+  };
+  const wkFrom = (w) => (w === 0 ? "2026-12-01" : ymd(wkStart(w)));
+  const wkWeight = (w) => {
+    const s = ymd(wkStart(w));
+    return s < "2027-01-09"
+      ? 1.3
+      : s >= "2027-02-06" && s <= "2027-03-06"
+        ? 0.7
+        : 1;
+  };
+  const MON = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+  ];
+  const short = (d) => d.getDate() + " " + MON[d.getMonth()];
+  const wkLabel = (w) => {
+    const a = wkStart(w),
+      b = new Date(a);
+    b.setDate(a.getDate() + 6);
+    return short(a) + " to " + short(b);
+  };
+  const chName = (id) => {
+    const [g, i] = id.split("-").map(Number);
+    return (SYL[g] && SYL[g][2][i]) || "";
+  };
+  const doneDay = (id) =>
+    S.syl.includes(id) ? PL().done[id] || "2026-01-01" : null;
+  function planOrder(gi) {
+    const p = PL(),
+      ids = SYL[gi][2].map((_, i) => gi + "-" + i);
+    const now = p.now.filter((x) => ids.includes(x)),
+      later = p.later.filter((x) => ids.includes(x) && !now.includes(x));
+    return now.concat(
+      ids.filter((x) => !now.includes(x) && !later.includes(x)),
+      later
+    );
+  }
+  // Week number for every chapter still to do at the start of week `from`.
+  function assign(from, base) {
+    const map = {},
+      last = WKN - 1;
+    SYL.forEach((g, gi) => {
+      const order = base ? g[2].map((_, i) => gi + "-" + i) : planOrder(gi);
+      const left = base
+        ? order
+        : order.filter((id) => {
+            const d = doneDay(id);
+            return !d || d >= wkFrom(from);
+          });
+      const ws = [];
+      for (let w = from; w <= last; w++) ws.push(w);
+      if (!ws.length) {
+        left.forEach((id) => {
+          map[id] = from;
+        });
+        return;
+      }
+      const tot = ws.reduce((a, w) => a + wkWeight(w), 0);
+      left.forEach((id, i) => {
+        let c = 0;
+        for (const w of ws) {
+          c += wkWeight(w);
+          if (c / tot >= (i + 0.5) / left.length) {
+            map[id] = w;
+            break;
+          }
+        }
+      });
+    });
+    return map;
+  }
+  const BASE = assign(0, true);
+  function weekInfo(w) {
+    const map = assign(w),
+      items = Object.keys(map).filter((id) => map[id] === w);
+    const from = wkFrom(w),
+      to = ymd(wkStart(w + 1));
+    const extra = Object.keys(PL().done).filter(
+      (id) =>
+        S.syl.includes(id) &&
+        !items.includes(id) &&
+        PL().done[id] >= from &&
+        PL().done[id] < to
+    );
+    const all = items.concat(extra),
+      done = all.filter((id) => doneDay(id));
+    return { items: all, done, map };
+  }
+  // How far she is against the first plan (before any changes).
+  function pace(gi) {
+    const w = wkOf(today()),
+      ids = SYL[gi][2].map((_, i) => gi + "-" + i);
+    const want = ids.filter((id) => BASE[id] < w).length,
+      have = ids.filter((id) => S.syl.includes(id)).length;
+    return { total: ids.length, have, want, diff: have - want };
+  }
+  function markDone(id, on) {
+    const p = PL(),
+      i = S.syl.indexOf(id);
+    if (on && i < 0) {
+      S.syl.push(id);
+      p.done[id] = ymd(today());
+      p.now = p.now.filter((x) => x !== id);
+    }
+    if (!on && i >= 0) {
+      S.syl.splice(i, 1);
+      delete p.done[id];
+    }
+    saveSyl();
+    savePlan();
+  }
+  const testsSoon = () =>
+    PL()
+      .tests.filter((t) => t.d >= ymd(today()))
+      .sort((a, b) => (a.d < b.d ? -1 : 1));
+  let WV = null,
+    planMsg = "";
+  function vWeek() {
+    const tw = wkOf(today()),
+      w = WV === null ? tw : WV,
+      info = weekInfo(w),
+      p = PL();
+    const n = info.items.length,
+      dn = info.done.length;
+    const ahead = SYL.map((_, gi) => pace(gi)),
+      behind = ahead.reduce((a, x) => a + Math.max(0, -x.diff), 0);
+    let h = `<h2>My week</h2>`;
+    if (w < WKN)
+      h += `<div class="wkhead"><button class="mini" data-wv="${w - 1}" ${w <= 0 ? "disabled" : ""} aria-label="Week before">‹</button><b>Week ${w + 1} of ${WKN}</b><small>${wkLabel(w)}${w === tw ? " · this week" : ""}</small><button class="mini" data-wv="${w + 1}" aria-label="Next week">›</button></div>`;
+    else
+      h += `<div class="wkhead"><button class="mini" data-wv="${WKN - 1}" aria-label="Week before">‹</button><b>Revision month</b><small>May: practise every subject and do practice exams</small></div>`;
+    if (w === tw)
+      h += behind
+        ? `<div class="note"><b>A little behind: ${behind} chapter${behind > 1 ? "s" : ""} to catch up.</b>They are in this week's list, so just follow it and you will be back on track.</div>`
+        : `<div class="note good"><b>On track to finish by April 30!</b>Keep following your week.</div>`;
+    h += `<small>${dn} of ${n} chapters done${w === tw ? " this week" : ""}</small><div class="prog"><i style="width:${n ? (dn / n) * 100 : 0}%"></i></div>`;
+    const next = info.items.find((id) => !doneDay(id));
+    if (next && w <= tw)
+      h += `<button class="go" data-open="${next.replace("-", "|")}">Next: ${esc(chName(next))}</button>`;
+    const gs = [...new Set(info.items.map((id) => +id.split("-")[0]))].sort(
+      (a, b) => a - b
+    );
+    h += gs
+      .map(
+        (gi) =>
+          `<div class="sub-h"><span style="color:${SUB[SYL[gi][0]].c}">${esc(SYL[gi][1])}</span></div>` +
+          info.items
+            .filter((id) => +id.split("-")[0] === gi)
+            .map((id) => {
+              const d = doneDay(id),
+                q = quizTried(id);
+              const why = p.now.includes(id)
+                ? "Taught in class"
+                : BASE[id] < w && !d
+                  ? "Catch up"
+                  : "";
+              return `<div class="chr"><button class="ch tickonly${d ? " done" : ""}" data-s="${id}" aria-pressed="${!!d}" aria-label="Done: ${esc(chName(id))}"><span class="box">${d ? "✓" : ""}</span></button><button class="chopen" data-open="${id.replace("-", "|")}"><span>${esc(chName(id))}</span><small>${d ? "Done" : q ? "Quiz tried, try again for 2 stars" : "Not started"}${why ? " · " + why : ""}</small></button></div>`;
+            })
+            .join("")
+      )
+      .join("");
+    if (!n)
+      h += `<p class="lead">${w >= WKN ? "No new chapters. This month is for revision." : "Nothing planned for this week."}</p>`;
+    const tests = p.tests.filter(
+      (t) => t.d >= wkFrom(w) && t.d < ymd(wkStart(w + 1))
+    );
+    if (tests.length)
+      h +=
+        `<h3>Class tests this week</h3>` +
+        tests
+          .map(
+            (t) =>
+              `<div class="note"><b>${esc(short(at(t.d)))}: ${esc(SYL[t.g] ? SYL[t.g][1] : "")}</b>${esc(t.note || "")}</div>`
+          )
+          .join("");
+    if (w === tw) {
+      h +=
+        `<h3>Whole syllabus by April 30</h3>` +
+        SYL.map((g, gi) => {
+          const x = ahead[gi];
+          return `<div class="sub-h"><span style="color:${SUB[g[0]].c}">${esc(g[1])}</span><small>${x.have} of ${x.total}${x.diff < 0 ? ` · ${-x.diff} behind` : x.diff > 0 ? ` · ${x.diff} ahead` : " · on track"}</small></div><div class="prog"><i style="width:${(x.have / x.total) * 100}%;background:${SUB[g[0]].c}"></i></div>`;
+        }).join("");
+      h += vPlanEdit();
+    }
+    return h;
+  }
+  const quizTried = (id) => {
+    const [g] = id.split("-").map(Number),
+      c = chName(id);
+    return S.att.some((a) => a.sub === SYL[g][0] && a.ch === c);
+  };
+  function vPlanEdit() {
+    const p = PL(),
+      soon = testsSoon();
+    let h = `<h3>Match the plan to school</h3><p><small>Open a chapter in Learn and tap "We are doing this in class" or "Move it later". The rest of the plan moves to still finish by April 30.</small></p>`;
+    const ch = p.now
+      .map((id) => [id, "Doing in class now"])
+      .concat(p.later.map((id) => [id, "Moved later"]));
+    if (ch.length)
+      h += `<div class="list">${ch.map(([id, t]) => `<div class="row2"><span>${esc(chName(id))}<br><small>${t}</small></span><button class="mini" data-pundo="${id}">Undo</button></div>`).join("")}</div>`;
+    h += `<h3>Class tests</h3>`;
+    if (soon.length)
+      h += `<div class="list">${soon.map((t) => `<div class="row2"><span><b>${esc(short(at(t.d)))}</b> ${esc(SYL[t.g] ? SYL[t.g][1] : "")}<br><small>${esc(t.note || "")}</small></span><button class="mini" data-tdel="${esc(t.id)}">Remove</button></div>`).join("")}</div>`;
+    h += `<form id="tf" class="recform"><input id="td" type="date" required aria-label="Test date" min="${ymd(today())}"><select id="tg" aria-label="Subject">${SYL.map((g, gi) => `<option value="${gi}">${esc(g[1])}</option>`).join("")}</select><input id="tn" maxlength="120" placeholder="What is in the test (optional)" aria-label="What is in the test"><button class="go">Add test</button></form>${planMsg ? `<div class="fb good">${esc(planMsg)}</div>` : ""}`;
+    return h;
   }
 
   // ---------- day plan ----------
@@ -992,6 +1269,16 @@
     S.att.push(a);
     saveAtt(a);
     Q.att = a;
+    if (a.ch && stars >= 2) {
+      const gi = SYL.findIndex((g) => g[0] === Q.sub && g[2].includes(a.ch));
+      if (gi >= 0) {
+        const id = gi + "-" + SYL[gi][2].indexOf(a.ch);
+        if (!S.syl.includes(id)) {
+          markDone(id, true);
+          a.marked = 1;
+        }
+      }
+    }
   }
   function mistakes() {
     const fixed = new Set(),
@@ -1059,6 +1346,16 @@
     let h = p.note
       .map((x) => `<div class="note"><b>${esc(x[0])}</b>${esc(x[1])}</div>`)
       .join("");
+    if (k === ymd(today())) {
+      const wi = weekInfo(wkOf(today())),
+        nx = wi.items.find((id) => !doneDay(id));
+      for (const t of testsSoon().filter(
+        (t) => (at(t.d) - today()) / 864e5 <= 7
+      ))
+        h += `<div class="note"><b>Class test ${t.d === k ? "today" : "on " + DN[at(t.d).getDay()] + " " + short(at(t.d))}: ${esc(SYL[t.g] ? SYL[t.g][1] : "")}</b>${esc(t.note || "Revise this subject's chapters and take its quiz.")}</div>`;
+      if (wi.items.length)
+        h += `<div class="note good"><b>My week: ${wi.done.length} of ${wi.items.length} chapters done</b>${nx ? `Next: ${esc(chName(nx))}` : "All done this week. Brilliant!"}<div class="acts">${nx ? `<button class="mini" data-open="${nx.replace("-", "|")}">Learn it now</button> ` : ""}<button class="mini" data-tab="week">See my week</button></div></div>`;
+    }
     h += `<small>${dn} of ${n.length} done today</small><div class="prog"><i style="width:${n.length ? (dn / n.length) * 100 : 0}%"></i></div>`;
     h += p.it
       .map((i) => {
@@ -1148,7 +1445,7 @@
           : a.stars === 2
             ? "Good work! A little more practice and you'll get 3 stars."
             : "Well tried! Let's practise these again soon.";
-      return `<div class="done"><div class="stars">${[1, 2, 3].map((i) => `<span class="${i <= a.stars ? "st" : "off"}">★</span>`).join("")}</div><h2>${esc(msg)}</h2><p class="lead">${a.total ? `${a.score} of ${a.total} right.` : ""}${a.wr.total ? ` Written answers: ${a.wr.got} of ${a.wr.total} right.` : ""}${a.learned ? ` You fixed ${a.learned} mistake${a.learned > 1 ? "s" : ""} on a second try.` : ""}</p><div class="opts"><button class="opt" data-again="1">Try again</button><button class="opt" data-go="pick">Another quiz</button><button class="opt" data-tab="res">See my results</button></div></div>`;
+      return `<div class="done"><div class="stars">${[1, 2, 3].map((i) => `<span class="${i <= a.stars ? "st" : "off"}">★</span>`).join("")}</div><h2>${esc(msg)}</h2><p class="lead">${a.total ? `${a.score} of ${a.total} right.` : ""}${a.wr.total ? ` Written answers: ${a.wr.got} of ${a.wr.total} right.` : ""}${a.learned ? ` You fixed ${a.learned} mistake${a.learned > 1 ? "s" : ""} on a second try.` : ""}</p>${a.marked ? `<div class="fb good">This chapter is now done in your week plan! <span class="st">★</span></div>` : ""}<div class="opts"><button class="opt" data-again="1">Try again</button>${a.marked ? `<button class="opt" data-tab="week">See my week</button>` : ""}<button class="opt" data-go="pick">Another quiz</button><button class="opt" data-tab="res">See my results</button></div></div>`;
     }
     return "";
   }
@@ -1222,7 +1519,12 @@
   };
   function vSyl() {
     if (OPEN) return vChapter();
+    const tw = wkOf(today()),
+      wk = assign(tw),
+      nx = weekInfo(tw).items.find((id) => !doneDay(id));
     let h = `<h2>Learn</h2><p class="lead">Tap a chapter to learn it, play a game and take its quiz. Tick the box when you can write answers about it.</p>`;
+    if (nx)
+      h += `<div class="note"><b>Next in your week plan</b><button class="go" data-open="${nx.replace("-", "|")}">${esc(chName(nx))}</button></div>`;
     SYL.forEach((g, gi) => {
       const ids = g[2].map((_, i) => gi + "-" + i),
         dn = ids.filter((x) => S.syl.includes(x)).length,
@@ -1234,15 +1536,19 @@
             d = S.syl.includes(id),
             has = hasLearn(g[0], c) || qc.includes(c);
           const L2 = LN()[c] || {},
+            P2 = PX(c),
             tags = [
-              L2.t || g[0] === "ma" ? "Lesson" : "",
+              P2.steps ? "Pictures" : "",
+              L2.t || P2.t || g[0] === "ma" ? "Lesson" : "",
               L2.v ? "Video" : "",
-              L2.g || bankQs(g[0], c).length || g[0] === "ma" ? "Game" : "",
+              L2.g || P2.g || bankQs(g[0], c).length || g[0] === "ma"
+                ? "Game"
+                : "",
               qc.includes(c) ? "Quiz" : "",
             ]
               .filter(Boolean)
               .join(" · ");
-          return `<div class="chr"><button class="ch tickonly${d ? " done" : ""}" data-s="${id}" aria-pressed="${d}" aria-label="Learned ${esc(c)}"><span class="box">${d ? "✓" : ""}</span></button><button class="chopen" data-open="${gi}|${i}"><span>${esc(c)}</span><small>${esc(tags || "Study guide")}</small></button></div>`;
+          return `<div class="chr"><button class="ch tickonly${d ? " done" : ""}" data-s="${id}" aria-pressed="${d}" aria-label="Learned ${esc(c)}"><span class="box">${d ? "✓" : ""}</span></button><button class="chopen" data-open="${gi}|${i}"><span>${esc(c)}${!d && wk[id] === tw ? `<span class="ptag">This week</span>` : ""}</span><small>${esc(tags || "Study guide")}</small></button></div>`;
         })
         .join("");
     });
@@ -1321,53 +1627,107 @@
       box.innerHTML = `<p>${esc(e.message)}</p>`;
     }
   }
+  let PIC = { c: "", i: 0, n: 0 },
+    SIM = "";
+  const PX = (c) => (window.PICS || {})[c] || {};
+  const games = (c) => [(LN()[c] || {}).g, PX(c).g].filter(Boolean);
+  // Simulations that may be shown inside the website (not inside the Claude app, which blocks other sites).
+  const SIMS = {
+    "https://phet.colorado.edu/en/simulations/circuit-construction-kit-dc-virtual-lab":
+      "https://phet.colorado.edu/sims/html/circuit-construction-kit-dc-virtual-lab/latest/circuit-construction-kit-dc-virtual-lab_en.html",
+  };
+  function vPics(P) {
+    const st = P.steps[PIC.i],
+      last = PIC.i === PIC.n - 1;
+    return `<div class="pic" role="img" aria-label="${esc(st.say)}">${st.svg}</div><div class="dots" aria-hidden="true">${P.steps.map((_, i) => `<i class="${i <= PIC.i ? "on" : ""}"></i>`).join("")}</div><p class="say">${esc(st.say)}</p><div class="picnav"><button class="go alt" data-pic="-1" ${PIC.i ? "" : "disabled"}>‹ Back</button><small>${PIC.i + 1} of ${PIC.n}</small>${last ? `<span class="st" aria-label="Finished">★</span>` : `<button class="go" data-pic="1">Next ›</button>`}</div>${last ? `<div class="fb good">You finished the picture lesson! Now play a game or take the quiz below.</div>` : ""}`;
+  }
+  function vPlanBox(id, d) {
+    const p = PL(),
+      tw = wkOf(today()),
+      m = assign(tw)[id],
+      inNow = p.now.includes(id),
+      inLater = p.later.includes(id);
+    let t = d
+      ? `Done on ${short(at(PL().done[id] || ymd(today())))}. Well done!`
+      : m === undefined
+        ? ""
+        : m === tw
+          ? "This chapter is in this week's plan."
+          : m >= WKN
+            ? "Planned for revision month."
+            : `Planned for week ${m + 1} (${wkLabel(m)}).`;
+    if (inNow && !d) t += " You are doing it in class now.";
+    if (inLater && !d) t += " You moved it later.";
+    return `<div class="planbox"><p>${esc(t)}</p>${d ? "" : `<button class="mini" data-pnow="${id}">${inNow ? "Undo: not in class now" : "We are doing this in class"}</button> <button class="mini" data-plater="${id}">${inLater ? "Undo: keep it in order" : "Move it later"}</button>`}</div>`;
+  }
   function vChapter() {
     const g = SYL[OPEN[0]],
       c = g[2][OPEN[1]],
       sub = g[0],
       L = LN()[c] || {},
-      d = S.syl.includes(OPEN[0] + "-" + OPEN[1]);
-    const story = L.t || (sub === "ma" ? ML()[c] : "") || "";
+      P = PX(c),
+      id = OPEN[0] + "-" + OPEN[1],
+      d = S.syl.includes(id);
+    if (PIC.c !== c) PIC = { c, i: 0, n: (P.steps || []).length };
+    const story = L.t || P.t || (sub === "ma" ? ML()[c] : "") || "";
     const guide = GUIDE[sub] ? GUIDE[sub](c) : "";
     let h = `<button class="back" data-close="1">‹ All chapters</button><span class="tag" style="background:${SUB[sub].c}">${esc(SUB[sub].n)}</span><h2>${esc(c)}</h2>`;
     h += `<div class="steps"><span>1 Learn</span><span>2 Play</span><span>3 Quiz</span></div>`;
+    h += vPlanBox(id, d);
+    if (PIC.n) h += `<h3>Learn with pictures</h3>` + vPics(P);
     if (story)
-      h += `<h3>Learn</h3><div class="model"><p>${esc(story)}</p></div>`;
+      h += `<h3>${PIC.n ? "Read" : "Learn"}</h3><div class="model"><p>${esc(story)}</p></div>`;
     if (guide && !(sub === "ma" && story))
-      h += `<h3>${story ? "How to study it" : "Learn"}</h3><div class="model"><p>${esc(guide)}</p></div>`;
+      h += `<h3>${story || PIC.n ? "How to study it" : "Learn"}</h3><div class="model"><p>${esc(guide)}</p></div>`;
     if (L.v && L.v.length)
       h += `<h3>Watch</h3><ul class="vids">${L.v
         .map((v) => {
-          const id = ytId(v[1]);
-          if (id && API)
-            return `<li><b>${esc(v[0])}</b><br><small>${esc(v[2])}. Plays here in the app.</small><div class="yt" id="yt-${id}">${YTDONE[id] ? `<p>Finished! Well done.</p><button class="mini" data-yt="${id}">Watch again</button>` : `<button class="go alt" data-yt="${id}">Play the video</button>`}</div></li>`;
+          const yid = ytId(v[1]);
+          if (yid && API)
+            return `<li><b>${esc(v[0])}</b><br><small>${esc(v[2])}. Plays here in the app.</small><div class="yt" id="yt-${yid}">${YTDONE[yid] ? `<p>Finished! Well done.</p><button class="mini" data-yt="${yid}">Watch again</button>` : `<button class="go alt" data-yt="${yid}">Play the video</button>`}</div></li>`;
           return `<li><a href="${esc(v[1])}" target="_blank" rel="noopener">${esc(v[0])}</a><br><small>${esc(v[2])}. Watch with a grown-up.</small></li>`;
         })
         .join("")}</ul>`;
     if (sub === "ma")
       h += `<h3>Watch</h3><ul class="vids"><li><a href="https://thenational.academy/pupils/programmes/maths-primary-year-4/units" target="_blank" rel="noopener">Oak Year 4 Maths video lessons</a><br><small>Oak National Academy. Pick this topic.</small></li></ul>`;
-    const cards = sub === "ma" ? 1 : bankQs(sub, c).length;
-    if (L.g || cards) {
+    if (P.src && P.src.length)
+      h += `<h3>Read and explore</h3><ul class="vids">${P.src
+        .map((x) => {
+          const sim = SIMS[x[1]];
+          if (sim && API)
+            return `<li><b>${esc(x[0])}</b><br><small>${esc(x[2])}. Try it here in the app.</small>${SIM === sim ? `<iframe class="simframe" src="${esc(sim)}" title="${esc(x[0])}" allowfullscreen></iframe><br><button class="mini" data-sim="-">Close it</button>` : `<br><button class="go alt" data-sim="${esc(sim)}">Open the lab</button>`}</li>`;
+          return `<li><a href="${esc(x[1])}" target="_blank" rel="noopener">${esc(x[0])}</a><br><small>${esc(x[2])}. Read it with a grown-up.</small></li>`;
+        })
+        .join("")}</ul>`;
+    const cards = sub === "ma" ? 1 : bankQs(sub, c).length,
+      gl = games(c);
+    if (gl.length || cards) {
       h += `<h3>Play</h3>`;
       if (G && G.ch === c) h += vGame();
       else {
-        if (L.g)
-          h += `<button class="go" data-play="1">Play: ${esc(L.g[1])}</button> `;
+        h += gl
+          .map(
+            (x, k) =>
+              `<button class="go" data-play="${k}">Play: ${esc(x[1])}</button> `
+          )
+          .join("");
         if (cards)
           h += `<button class="go alt" data-cards="1">Flash cards</button>`;
       }
     }
     const qc = chapters(sub);
     if (qc.includes(c))
-      h += `<h3>Quiz</h3><button class="go" data-qq="${sub}|${qc.indexOf(c)}">Take the quiz for this chapter</button>`;
-    h += `<p style="margin-top:18px"><button class="ch${d ? " done" : ""}" data-s="${OPEN[0]}-${OPEN[1]}" aria-pressed="${d}"><span class="box">${d ? "✓" : ""}</span><span>I have learned this chapter</span></button></p>`;
+      h += `<h3>Quiz</h3><button class="go" data-qq="${sub}|${qc.indexOf(c)}">Take the quiz for this chapter</button><p><small>Get 2 or 3 stars and this chapter is done in your week plan.</small></p>`;
+    h += `<p style="margin-top:18px"><button class="ch${d ? " done" : ""}" data-s="${id}" aria-pressed="${d}"><span class="box">${d ? "✓" : ""}</span><span>I have learned this chapter</span></button></p>`;
     return h;
   }
-  function startGame(c) {
-    const gm = LN()[c].g;
+  function startGame(c, k) {
+    const gm = games(c)[k || 0];
+    if (!gm) return;
     if (gm[0] === "order")
       G = {
         ch: c,
+        k: k || 0,
         type: "order",
         prompt: gm[1],
         want: gm[2],
@@ -1378,6 +1738,7 @@
     if (gm[0] === "match")
       G = {
         ch: c,
+        k: k || 0,
         type: "match",
         prompt: gm[1],
         pairs: gm[2],
@@ -1389,6 +1750,7 @@
     if (gm[0] === "sort")
       G = {
         ch: c,
+        k: k || 0,
         type: "sort",
         prompt: gm[1],
         bins: gm[2],
@@ -1458,7 +1820,7 @@
     if (G.msg)
       h += `<div class="fb ${G.msgOk ? "good" : "nope"}">${esc(G.msg)}</div>`;
     if (won)
-      h += `<div class="fb good">You did it! <span class="st">★</span></div><button class="go" data-play="1">Play again</button>`;
+      h += `<div class="fb good">You did it! <span class="st">★</span></div><button class="go" data-play="${G.k || 0}">Play again</button>`;
     return h + `</div>`;
   }
   function vLinks() {
@@ -1585,18 +1947,20 @@
     v.innerHTML =
       tab === "day"
         ? vDay()
-        : tab === "quiz"
-          ? vQuiz()
-          : tab === "syl"
-            ? vSyl()
-            : tab === "res"
-              ? vRes()
-              : tab === "rec"
-                ? vRec()
-                : vLinks();
+        : tab === "week"
+          ? vWeek()
+          : tab === "quiz"
+            ? vQuiz()
+            : tab === "syl"
+              ? vSyl()
+              : tab === "res"
+                ? vRes()
+                : tab === "rec"
+                  ? vRec()
+                  : vLinks();
     const rt = document.getElementById("t-rec");
     if (rt) rt.hidden = !(API && TOKEN);
-    for (const t of ["day", "quiz", "syl", "res", "links", "rec"]) {
+    for (const t of ["day", "week", "quiz", "syl", "res", "links", "rec"]) {
       const b = document.getElementById("t-" + t);
       if (b) b.setAttribute("aria-selected", t === tab);
     }
@@ -1620,6 +1984,24 @@
     window.scrollTo(0, 0);
   };
   document.addEventListener("submit", (e) => {
+    if (e.target.id === "tf") {
+      e.preventDefault();
+      const d = document.getElementById("td").value,
+        g = +document.getElementById("tg").value,
+        n = document.getElementById("tn").value.trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(d)) {
+        PL().tests.push({
+          id: Date.now().toString(36),
+          d,
+          g,
+          note: n.slice(0, 120),
+        });
+        planMsg = "Test added.";
+        savePlan();
+        draw();
+      }
+      return;
+    }
     if (e.target.id === "rf") {
       e.preventDefault();
       const fs = [...document.getElementById("rfile").files];
@@ -1661,10 +2043,54 @@
       return;
     }
     if (ds.s) {
-      const i = S.syl.indexOf(ds.s);
-      if (i < 0) S.syl.push(ds.s);
-      else S.syl.splice(i, 1);
-      saveSyl();
+      markDone(ds.s, !S.syl.includes(ds.s));
+      draw();
+      return;
+    }
+    if (ds.wv !== undefined) {
+      WV = Math.max(0, Math.min(WKN, +ds.wv));
+      if (WV === wkOf(today())) WV = null;
+      draw();
+      return;
+    }
+    if (ds.pnow || ds.plater) {
+      const p = PL(),
+        id = ds.pnow || ds.plater,
+        list = ds.pnow ? p.now : p.later,
+        other = ds.pnow ? p.later : p.now;
+      const i = list.indexOf(id);
+      if (i < 0) {
+        list.push(id);
+        const j = other.indexOf(id);
+        if (j >= 0) other.splice(j, 1);
+      } else list.splice(i, 1);
+      savePlan();
+      draw();
+      return;
+    }
+    if (ds.pundo) {
+      const p = PL();
+      p.now = p.now.filter((x) => x !== ds.pundo);
+      p.later = p.later.filter((x) => x !== ds.pundo);
+      savePlan();
+      draw();
+      return;
+    }
+    if (ds.tdel) {
+      const p = PL();
+      p.tests = p.tests.filter((t) => t.id !== ds.tdel);
+      planMsg = "";
+      savePlan();
+      draw();
+      return;
+    }
+    if (ds.pic) {
+      PIC.i = Math.max(0, Math.min(PIC.n - 1, PIC.i + +ds.pic));
+      draw();
+      return;
+    }
+    if (ds.sim) {
+      SIM = ds.sim === "-" ? "" : ds.sim;
       draw();
       return;
     }
@@ -1766,8 +2192,8 @@
       draw();
       return;
     }
-    if (ds.play) {
-      startGame(SYL[OPEN[0]][2][OPEN[1]]);
+    if (ds.play !== undefined) {
+      startGame(SYL[OPEN[0]][2][OPEN[1]], +ds.play);
       draw();
       return;
     }

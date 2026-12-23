@@ -151,6 +151,103 @@
       main {
         padding: 16px;
       }
+      .note.good {
+        background: light-dark(#e3f7e9, #12331f);
+      }
+      .wkhead {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+      }
+      .wkhead b {
+        font-size: 20px;
+      }
+      .wkhead small {
+        flex: 1;
+        min-width: 140px;
+      }
+      .row2 {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        border-bottom: 1px solid var(--line);
+        padding: 8px 0;
+      }
+      .pic {
+        background: #fffaf0;
+        border-radius: 18px;
+        border: 3px solid var(--line);
+        overflow: hidden;
+        aspect-ratio: 16/10;
+        max-width: 640px;
+      }
+      .pic svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .say {
+        font-size: 20px;
+        line-height: 1.45;
+        margin: 10px 0 6px;
+        max-width: 640px;
+      }
+      .picnav {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 6px;
+      }
+      .picnav .go {
+        margin-top: 0;
+      }
+      .picnav .go[disabled] {
+        opacity: 0.4;
+      }
+      .dots {
+        display: flex;
+        gap: 6px;
+        margin: 8px 0;
+      }
+      .dots i {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--line);
+      }
+      .dots i.on {
+        background: var(--coral);
+      }
+      .simframe {
+        width: 100%;
+        max-width: 900px;
+        aspect-ratio: 4/3;
+        border: 3px solid var(--line);
+        border-radius: 14px;
+        background: #fff;
+      }
+      .ptag {
+        display: inline-block;
+        background: var(--sun);
+        color: #13213b;
+        border-radius: 8px;
+        padding: 0 8px;
+        font-size: 13px;
+        font-weight: 700;
+        margin-inline-start: 6px;
+      }
+      .planbox {
+        background: var(--card);
+        border-radius: 14px;
+        padding: 10px 14px;
+        margin: 14px 0;
+      }
+      .planbox p {
+        margin: 0 0 8px;
+      }
       .note {
         background: light-dark(#fff4d6, #3a2f12);
         border-radius: 16px;
@@ -736,6 +833,9 @@
         <button type="button" role="tab" id="t-day" aria-selected="true">
           My day
         </button>
+        <button type="button" role="tab" id="t-week" aria-selected="false">
+          My week
+        </button>
         <button type="button" role="tab" id="t-quiz" aria-selected="false">
           Quiz
         </button>
@@ -766,6 +866,10 @@
     </script>
     <script src="/sites/edu/aliza/bank.js"></script>
     <script src="/sites/edu/aliza/learn.js"></script>
+    <script src="/sites/edu/aliza/lessons/bn.js"></script>
+    <script src="/sites/edu/aliza/lessons/en.js"></script>
+    <script src="/sites/edu/aliza/lessons/is.js"></script>
+    <script src="/sites/edu/aliza/lessons/msa.js"></script>
     <script src="/sites/edu/aliza/app.js"></script>
   </body>
 </html>
