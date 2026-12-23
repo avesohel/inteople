@@ -1320,7 +1320,7 @@
 </ul><div class="note"><b>For grown-ups</b>ChatGPT and Gauth are not meant for children under 13. Use AI yourself to make practice questions or to explain a step simply, then teach it together.</div>${API && TOKEN ? `<p><button class="back" data-out="1">Sign this device out</button></p>` : ""}</div>`;
   }
   function vLogin() {
-    return `<h2>Welcome, Aliza!</h2><p class="lead">Ask a grown-up to type the family password once on this device. Then your ticks, stars and quiz results are saved and follow you to other devices.</p><form id="lf"><input id="pw" type="password" autocomplete="current-password" aria-label="Family password" placeholder="Family password"><button class="go">Sign in</button></form>${loginMsg ? `<div class="fb nope">${esc(loginMsg)}</div>` : ""}<p><button class="back" data-skip="1">Skip for now (saves on this device only)</button></p>`;
+    return `<h2>Welcome, Aliza!</h2><p class="lead">Type the family PIN once on this device. Then your ticks, stars and quiz results are saved and follow you to other devices.</p><form id="lf"><input id="pw" type="password" inputmode="numeric" autocomplete="current-password" aria-label="Family PIN" placeholder="Family PIN"><button class="go">Sign in</button></form>${loginMsg ? `<div class="fb nope">${esc(loginMsg)}</div>` : ""}<p><button class="back" data-skip="1">Skip for now (saves on this device only)</button></p>`;
   }
   // ---------- records (website version, behind the family password) ----------
   let REC = null,
@@ -1415,7 +1415,7 @@
       loadRecords();
       return `<p>Loading records…</p>`;
     }
-    let h = `<h2>Aliza's records</h2><p class="lead">Report cards, syllabus pages and notes. Only people with the family password can see these.</p>`;
+    let h = `<h2>Aliza's records</h2><p class="lead">Report cards, syllabus pages and notes. Only people with the family PIN can see these.</p>`;
     if (recView) {
       const r = REC.find((x) => x.id === recView.id) || {};
       h += `<div class="model"><b>${esc(r.title || "")}</b> <button class="back" data-recclose="1">Close</button>${/^image\//.test(recView.type) ? `<img class="recimg" src="${recView.url}" alt="${esc(r.title || "Record")}">` : `<p><a href="${recView.url}" target="_blank" rel="noopener">Open the file</a></p>`}${r.note ? `<p>${esc(r.note)}</p>` : ""}</div>`;
