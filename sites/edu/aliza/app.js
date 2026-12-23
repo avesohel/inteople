@@ -1639,7 +1639,7 @@
   function vPics(P) {
     const st = P.steps[PIC.i],
       last = PIC.i === PIC.n - 1;
-    return `<div class="pic" role="img" aria-label="${esc(st.say)}">${st.svg}</div><div class="dots" aria-hidden="true">${P.steps.map((_, i) => `<i class="${i <= PIC.i ? "on" : ""}"></i>`).join("")}</div><p class="say">${esc(st.say)}</p><div class="picnav"><button class="go alt" data-pic="-1" ${PIC.i ? "" : "disabled"}>‹ Back</button><small>${PIC.i + 1} of ${PIC.n}</small>${last ? `<span class="st" aria-label="Finished">★</span>` : `<button class="go" data-pic="1">Next ›</button>`}</div>${last ? `<div class="fb good">You finished the picture lesson! Now play a game or take the quiz below.</div>` : ""}`;
+    return `<div class="pic" role="img" aria-label="${esc(st.say)}">${st.svg}</div><div class="dots" aria-hidden="true">${P.steps.map((_, i) => `<i class="${i <= PIC.i ? "on" : ""}"></i>`).join("")}</div><p class="say">${esc(st.say)}</p><div class="picnav"><button class="go alt" data-pic="-1" ${PIC.i ? "" : "disabled"}>‹ Back</button><small>${PIC.i + 1} of ${PIC.n}</small>${/<animate|<set /.test(st.svg) ? `<button class="mini" data-replay="1" aria-label="Play the moving picture again">▶ Play again</button>` : ""}${last ? `<span class="st" aria-label="Finished">★</span>` : `<button class="go" data-pic="1">Next ›</button>`}</div>${last ? `<div class="fb good">You finished the picture lesson! Now play a game or take the quiz below.</div>` : ""}`;
   }
   function vPlanBox(id, d) {
     const p = PL(),
@@ -1937,7 +1937,27 @@
     h += `<h3>Add a record</h3><form id="rf" class="recform"><input id="rt" required placeholder="Title, for example Mid-term report 2026" aria-label="Title"><input id="rn" placeholder="Note (optional)" aria-label="Note"><input id="rfile" type="file" accept="image/*,application/pdf" multiple required aria-label="Photos or PDF"><button class="go" ${recBusy ? "disabled" : ""}>${recBusy ? "Saving…" : "Save"}</button></form>${recMsg ? `<div class="fb ${recMsg === "Saved." ? "good" : "nope"}">${esc(recMsg)}</div>` : ""}<p><small>Photos are made smaller before saving. You can pick several photos at once.</small></p><p><button class="mini" data-tab="syl">Open the final term syllabus</button> <button class="mini" data-tab="res">Open quiz results</button></p>`;
     return h;
   }
+  // Picture lessons may move (SVG animation). People who ask their device for
+  // less motion see the finished picture at once.
+  function motion() {
+    const still =
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (still)
+      document.querySelectorAll(".pic svg").forEach((sv) => {
+        try {
+          sv.setCurrentTime(60);
+          sv.pauseAnimations();
+        } catch {
+          /* not supported */
+        }
+      });
+  }
   function draw() {
+    draw0();
+    motion();
+  }
+  function draw0() {
     head();
     const v = document.getElementById("view");
     if (API && !TOKEN && !skipLogin) {
@@ -2081,6 +2101,10 @@
       p.tests = p.tests.filter((t) => t.id !== ds.tdel);
       planMsg = "";
       savePlan();
+      draw();
+      return;
+    }
+    if (ds.replay) {
       draw();
       return;
     }
