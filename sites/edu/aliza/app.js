@@ -742,28 +742,35 @@
   function mathQ(topic) {
     const t = topic || MT[R(MT.length)];
     let q, a;
+    let why = "";
     if (t === "Times tables") {
       const x = ri(2, 12),
         y = ri(2, 12);
       q = `${x} × ${y} = ?`;
       a = x * y;
+      why = `${x} × ${y} = ${a}. If you forget, use a fact you know: ${x} × ${y - 1} = ${x * (y - 1)}, then add one more ${x}.`;
     } else if (t === "Add and subtract") {
       if (R(2)) {
         const x = ri(120, 699),
           y = ri(100, 299);
         q = `${x} + ${y} = ?`;
         a = x + y;
+        why = `Write them in columns and add the ones first, then tens, then hundreds. Carry 1 when a column makes 10 or more. ${x} + ${y} = ${a}. Check: ${a} − ${y} = ${x}.`;
       } else {
         const x = ri(400, 999),
           y = ri(100, x - 50);
         q = `${x} − ${y} = ?`;
         a = x - y;
+        why = `Write them in columns and take away the ones first. If the top digit is smaller, exchange 1 ten for 10 ones. ${x} − ${y} = ${a}. Check: ${a} + ${y} = ${x}.`;
       }
     } else if (t === "Multiply") {
       const x = ri(12, 99),
         y = ri(3, 9);
       q = `${x} × ${y} = ?`;
       a = x * y;
+      const tn = x - (x % 10),
+        on = x % 10;
+      why = `Split ${x} into ${tn} and ${on}. ${tn} × ${y} = ${tn * y} and ${on} × ${y} = ${on * y}. Add them: ${tn * y} + ${on * y} = ${a}.`;
     } else if (t === "Divide with remainders") {
       const y = ri(3, 9),
         qq = ri(4, 12),
@@ -775,7 +782,14 @@
         `${qq} r ${r === 1 ? 2 : r - 1}`,
         `${qq + 1} r ${r}`,
       ];
-      return { q: `${x} ÷ ${y} = ?`, o: shuf(opts), a: right, ch: t };
+      return {
+        q: `${x} ÷ ${y} = ?`,
+        o: shuf(opts),
+        a: right,
+        ch: t,
+        sub: "ma",
+        why: `${y} × ${qq} = ${y * qq}. ${x} − ${y * qq} = ${r} left over. So the answer is ${qq} r ${r}. The remainder must be smaller than ${y}.`,
+      };
     } else if (t === "Fractions of amounts") {
       const f = [
           [2, "½"],
@@ -786,11 +800,13 @@
         n = f[0] * ri(2, 12);
       q = `What is ${f[1]} of ${n}?`;
       a = n / f[0];
+      why = `To find ${f[1]}, divide by ${f[0]}: ${n} ÷ ${f[0]} = ${a}.`;
     } else if (t === "Perimeter") {
       const l = ri(4, 15),
         w = ri(2, l);
       q = `A rectangle is ${l} cm long and ${w} cm wide. What is its perimeter in cm?`;
       a = 2 * (l + w);
+      why = `Perimeter is all the way round. Add all four sides: ${l} + ${w} + ${l} + ${w} = ${a} cm.`;
     } else {
       const k = R(4);
       if (k === 0) {
@@ -798,31 +814,42 @@
           p = ri(4, 12);
         q = `Aliza has ${b} boxes with ${p} pencils in each box. How many pencils does she have?`;
         a = b * p;
+        why = `Same number in each box means multiply: ${b} × ${p} = ${a}.`;
       } else if (k === 1) {
         const t2 = ri(150, 500),
           s = ri(20, t2 - 30);
         q = `A shop had ${t2} mangoes. It sold ${s}. How many are left?`;
         a = t2 - s;
+        why = `"How many are left" means take away: ${t2} − ${s} = ${a}.`;
       } else if (k === 2) {
         const p = ri(15, 60),
           n = ri(2, 6);
         q = `A pen costs ${p} taka. How much do ${n} pens cost, in taka?`;
         a = p * n;
+        why = `${n} pens at ${p} taka each means multiply: ${p} × ${n} = ${a} taka.`;
       } else {
         const g = ri(3, 8),
           e = ri(4, 9),
           n = g * e;
         q = `${n} sweets are shared equally between ${g} children. How many does each child get?`;
         a = e;
+        why = `Sharing equally means divide: ${n} ÷ ${g} = ${e}.`;
       }
     }
-    return { q, a: String(a), typed: 1, ch: t };
+    return { q, a: String(a), typed: 1, ch: t, sub: "ma", why };
   }
   function bankQs(sub, ch) {
     const b = (window.BANK && window.BANK[sub]) || [];
     return b
       .filter((x) => !ch || x[0] === ch)
-      .map((x) => ({ q: x[1], o: shuf(x[2]), a: x[2][0], ch: x[0] }));
+      .map((x) => ({
+        q: x[1],
+        o: shuf(x[2]),
+        a: x[2][0],
+        ch: x[0],
+        why: x[3] || "",
+        sub,
+      }));
   }
   function writeCards(sub, ch) {
     const w = (window.WRITE && window.WRITE[sub]) || [];
@@ -884,12 +911,33 @@
       typed: q.typed,
       ch: q.ch,
       sub: q.sub || Q.sub,
+      why: q.why || "",
+      retry: q.retry ? 1 : 0,
     });
+    if (q.retry && ok && Q.res[q.of]) Q.res[q.of].fixed = 1;
     Q.given = given;
     Q.phase = "fb";
   }
+  function similar(q) {
+    const sub = q.sub || Q.sub;
+    if (sub === "ma") return mathQ(q.ch);
+    const asked = new Set(Q.qs.map((x) => x.q));
+    const pool = bankQs(sub, q.ch).filter((x) => !asked.has(x.q));
+    return pool.length
+      ? pool[R(pool.length)]
+      : Object.assign({}, q, { o: q.o ? shuf(q.o) : undefined });
+  }
   function next() {
     if (Q.phase === "fb") {
+      const r = Q.res[Q.res.length - 1],
+        q = Q.qs[Q.i];
+      if (!r.ok && !q.retry) {
+        Q.qs.splice(
+          Q.i + 1,
+          0,
+          Object.assign(similar(q), { retry: 1, of: Q.res.length - 1 })
+        );
+      }
       Q.i++;
       Q.given = "";
       Q.phase = Q.i < Q.qs.length ? "q" : Q.wr.length ? "write" : "done";
@@ -901,8 +949,9 @@
     if (Q.phase === "done") finish();
   }
   function finish() {
-    const n = Q.res.length,
-      c = Q.res.filter((r) => r.ok).length,
+    const first = Q.res.filter((r) => !r.retry),
+      n = first.length,
+      c = first.filter((r) => r.ok).length,
       pct = n ? c / n : 1;
     const stars = pct >= 0.8 ? 3 : pct >= 0.6 ? 2 : 1;
     const now = new Date();
@@ -915,7 +964,7 @@
       score: c,
       total: n,
       stars,
-      wrong: Q.res
+      wrong: first
         .filter((r) => !r.ok)
         .map((r) => ({
           q: r.q,
@@ -925,10 +974,13 @@
           typed: r.typed ? 1 : 0,
           sub: r.sub,
           ch: r.ch || "",
+          why: r.why || "",
+          fixed: r.fixed ? 1 : 0,
         })),
+      learned: first.filter((r) => r.fixed).length,
       wr: { got: Q.wres.filter(Boolean).length, total: Q.wres.length },
     };
-    if (Q.sub === "mx") a.right = Q.res.filter((r) => r.ok).map((r) => r.q);
+    if (Q.sub === "mx") a.right = first.filter((r) => r.ok).map((r) => r.q);
     S.att.push(a);
     saveAtt(a);
     Q.att = a;
@@ -941,7 +993,7 @@
       const a = S.att[i];
       if (a.sub === "mx") continue;
       for (const w of a.wrong || []) {
-        if (seen.has(w.q)) continue;
+        if (seen.has(w.q) || w.fixed) continue;
         seen.add(w.q);
         out.push({
           q: w.q,
@@ -950,6 +1002,7 @@
           typed: w.typed,
           sub: w.sub || a.sub,
           ch: w.ch || a.ch,
+          why: w.why || "",
         });
       }
     }
@@ -1042,7 +1095,10 @@
       let h =
         top +
         bar +
-        `<small>Question ${Q.i + 1} of ${Q.qs.length}</small><p class="qq">${esc(q.q)}</p>`;
+        (q.retry
+          ? `<small class="again">Try a similar one, so you really learn it</small>`
+          : `<small>Question ${Q.qs.slice(0, Q.i + 1).filter((x) => !x.retry).length} of ${Q.qs.filter((x) => !x.retry).length}</small>`) +
+        `<p class="qq">${esc(q.q)}</p>`;
       if (q.typed) {
         h += `<form id="tf"><input id="ta" inputmode="numeric" autocomplete="off" aria-label="Your answer" ${fb ? "disabled" : ""} value="${esc(fb ? r.given : "")}"><button class="go" ${fb ? "disabled" : ""}>Check</button></form>`;
       } else {
@@ -1057,8 +1113,15 @@
           })
           .join("")}</div>`;
       }
-      if (fb)
-        h += `<div class="fb ${r.ok ? "good" : "nope"}">${r.ok ? ["Great job!", "Brilliant!", "Yes, that's right!", "Super!"][R(4)] : `Nearly! The answer is <b>${esc(q.a)}</b>.`}</div><button class="go" data-next="1">${Q.i + 1 < Q.qs.length || Q.wr.length ? "Next" : "See my stars"}</button>`;
+      if (fb) {
+        const more =
+          Q.i + 1 < Q.qs.length || Q.wr.length || (!r.ok && !q.retry);
+        h += `<div class="fb ${r.ok ? "good" : "nope"}">${r.ok ? (q.retry ? "You've learned it! Well done." : ["Great job!", "Brilliant!", "Yes, that's right!", "Super!"][R(4)]) : `Not quite. The right answer is <b>${esc(q.a)}</b>.`}</div>`;
+        if (!r.ok) {
+          h += `<div class="model why"><small>Why</small><p>${esc(q.why || "Look at this chapter's lesson again, then try once more.")}</p>${r.given && !q.typed ? `<p><small>“${esc(r.given)}” is not right here.</small></p>` : ""}</div>`;
+        }
+        h += `<button class="go" data-next="1">${!r.ok && !q.retry ? "Try a similar question" : more ? "Next" : "See my stars"}</button>`;
+      }
       return h;
     }
     if (Q.phase === "write") {
@@ -1077,7 +1140,7 @@
           : a.stars === 2
             ? "Good work! A little more practice and you'll get 3 stars."
             : "Well tried! Let's practise these again soon.";
-      return `<div class="done"><div class="stars">${[1, 2, 3].map((i) => `<span class="${i <= a.stars ? "st" : "off"}">★</span>`).join("")}</div><h2>${esc(msg)}</h2><p class="lead">${a.total ? `${a.score} of ${a.total} right.` : ""}${a.wr.total ? ` Written answers: ${a.wr.got} of ${a.wr.total} right.` : ""}</p><div class="opts"><button class="opt" data-again="1">Try again</button><button class="opt" data-go="pick">Another quiz</button><button class="opt" data-tab="res">See my results</button></div></div>`;
+      return `<div class="done"><div class="stars">${[1, 2, 3].map((i) => `<span class="${i <= a.stars ? "st" : "off"}">★</span>`).join("")}</div><h2>${esc(msg)}</h2><p class="lead">${a.total ? `${a.score} of ${a.total} right.` : ""}${a.wr.total ? ` Written answers: ${a.wr.got} of ${a.wr.total} right.` : ""}${a.learned ? ` You fixed ${a.learned} mistake${a.learned > 1 ? "s" : ""} on a second try.` : ""}</p><div class="opts"><button class="opt" data-again="1">Try again</button><button class="opt" data-go="pick">Another quiz</button><button class="opt" data-tab="res">See my results</button></div></div>`;
     }
     return "";
   }
@@ -1105,7 +1168,8 @@
       h += `<h3>Questions to practise again</h3><ul class="mist">${mc
         .slice(0, 8)
         .map(
-          (m) => `<li>${esc(m.q)}<br><small>Answer: ${esc(m.a)}</small></li>`
+          (m) =>
+            `<li>${esc(m.q)}<br><small>Answer: ${esc(m.a)}${m.why ? `. ${esc(m.why)}` : ""}</small></li>`
         )
         .join(
           ""
@@ -1258,6 +1322,108 @@
   function vLogin() {
     return `<h2>Welcome, Aliza!</h2><p class="lead">Ask a grown-up to type the family password once on this device. Then your ticks, stars and quiz results are saved and follow you to other devices.</p><form id="lf"><input id="pw" type="password" autocomplete="current-password" aria-label="Family password" placeholder="Family password"><button class="go">Sign in</button></form>${loginMsg ? `<div class="fb nope">${esc(loginMsg)}</div>` : ""}<p><button class="back" data-skip="1">Skip for now (saves on this device only)</button></p>`;
   }
+  // ---------- records (website version, behind the family password) ----------
+  let REC = null,
+    recMsg = "",
+    recBusy = false,
+    recView = null;
+  async function loadRecords() {
+    try {
+      REC = (await call("GET", "/rec")).records;
+    } catch (e) {
+      recMsg = e.message || "Could not load records.";
+    }
+    draw();
+  }
+  function shrink(file) {
+    return new Promise((ok, no) => {
+      if (!/^image\//.test(file.type)) {
+        const fr = new FileReader();
+        fr.onload = () =>
+          ok({ type: file.type, data: String(fr.result).split(",")[1] });
+        fr.onerror = () => no(new Error("Could not read the file."));
+        fr.readAsDataURL(file);
+        return;
+      }
+      const img = new Image(),
+        url = URL.createObjectURL(file);
+      img.onload = () => {
+        const k = Math.min(1, 1800 / Math.max(img.width, img.height)),
+          c = document.createElement("canvas");
+        c.width = Math.round(img.width * k);
+        c.height = Math.round(img.height * k);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        ok({
+          type: "image/jpeg",
+          data: c.toDataURL("image/jpeg", 0.85).split(",")[1],
+        });
+      };
+      img.onerror = () => no(new Error("That picture could not be opened."));
+      img.src = url;
+    });
+  }
+  async function addRecords(files, title, note) {
+    recBusy = true;
+    recMsg = "";
+    draw();
+    try {
+      let i = 0;
+      for (const f of files) {
+        i++;
+        if (f.size > 15e6) throw new Error(f.name + " is too big.");
+        const d = await shrink(f);
+        if (d.data.length > 5.5e6)
+          throw new Error(
+            f.name + " is too big. Try a photo instead of a PDF."
+          );
+        await call("POST", "/rec", {
+          title: files.length > 1 ? `${title} (${i})` : title,
+          note,
+          day: ymd(new Date()),
+          file: d,
+        });
+      }
+      recMsg = "Saved.";
+      await loadRecords();
+    } catch (e) {
+      recMsg = e.message || "Not saved.";
+    }
+    recBusy = false;
+    draw();
+  }
+  async function openRecord(id) {
+    try {
+      const r = await fetch(API + "/rec/" + encodeURIComponent(id) + "/file", {
+        headers: { Authorization: "Bearer " + TOKEN },
+      });
+      if (!r.ok) throw new Error("Could not open it.");
+      const b = await r.blob();
+      if (recView) URL.revokeObjectURL(recView.url);
+      recView = { id, url: URL.createObjectURL(b), type: b.type };
+      draw();
+      window.scrollTo(0, 0);
+    } catch (e) {
+      recMsg = e.message;
+      draw();
+    }
+  }
+  function vRec() {
+    if (!(API && TOKEN))
+      return `<p>Records are only on the website version, after signing in.</p>`;
+    if (REC === null) {
+      loadRecords();
+      return `<p>Loading records…</p>`;
+    }
+    let h = `<h2>Aliza's records</h2><p class="lead">Report cards, syllabus pages and notes. Only people with the family password can see these.</p>`;
+    if (recView) {
+      const r = REC.find((x) => x.id === recView.id) || {};
+      h += `<div class="model"><b>${esc(r.title || "")}</b> <button class="back" data-recclose="1">Close</button>${/^image\//.test(recView.type) ? `<img class="recimg" src="${recView.url}" alt="${esc(r.title || "Record")}">` : `<p><a href="${recView.url}" target="_blank" rel="noopener">Open the file</a></p>`}${r.note ? `<p>${esc(r.note)}</p>` : ""}</div>`;
+    }
+    h += `<div class="list">${REC.length ? REC.map((r) => `<div class="recrow"><button class="row" data-rec="${esc(r.id)}"><b>${esc(r.title)}</b><br><small>${esc(r.day)}${r.note ? " · " + esc(r.note) : ""}</small></button><button class="mini" data-recdel="${esc(r.id)}" aria-label="Delete ${esc(r.title)}">Delete</button></div>`).join("") : `<p>No records yet. Add the mid-term report and the syllabus pages below.</p>`}</div>`;
+    h += `<h3>Add a record</h3><form id="rf" class="recform"><input id="rt" required placeholder="Title, for example Mid-term report 2026" aria-label="Title"><input id="rn" placeholder="Note (optional)" aria-label="Note"><input id="rfile" type="file" accept="image/*,application/pdf" multiple required aria-label="Photos or PDF"><button class="go" ${recBusy ? "disabled" : ""}>${recBusy ? "Saving…" : "Save"}</button></form>${recMsg ? `<div class="fb ${recMsg === "Saved." ? "good" : "nope"}">${esc(recMsg)}</div>` : ""}<p><small>Photos are made smaller before saving. You can pick several photos at once.</small></p><p><button class="mini" data-tab="syl">Open the final term syllabus</button> <button class="mini" data-tab="res">Open quiz results</button></p>`;
+    return h;
+  }
   function draw() {
     head();
     const v = document.getElementById("view");
@@ -1274,11 +1440,15 @@
             ? vSyl()
             : tab === "res"
               ? vRes()
-              : vLinks();
-    for (const t of ["day", "quiz", "syl", "res", "links"])
-      document
-        .getElementById("t-" + t)
-        .setAttribute("aria-selected", t === tab);
+              : tab === "rec"
+                ? vRec()
+                : vLinks();
+    const rt = document.getElementById("t-rec");
+    if (rt) rt.hidden = !(API && TOKEN);
+    for (const t of ["day", "quiz", "syl", "res", "links", "rec"]) {
+      const b = document.getElementById("t-" + t);
+      if (b) b.setAttribute("aria-selected", t === tab);
+    }
     document.getElementById("daynav").hidden = tab !== "day";
     const ta = document.getElementById("ta");
     if (ta && !ta.disabled) ta.focus({ preventScroll: true });
@@ -1299,6 +1469,17 @@
     window.scrollTo(0, 0);
   };
   document.addEventListener("submit", (e) => {
+    if (e.target.id === "rf") {
+      e.preventDefault();
+      const fs = [...document.getElementById("rfile").files];
+      if (fs.length)
+        addRecords(
+          fs,
+          document.getElementById("rt").value.trim(),
+          document.getElementById("rn").value.trim()
+        );
+      return;
+    }
     if (e.target.id === "lf") {
       e.preventDefault();
       const p = document.getElementById("pw").value;
@@ -1446,6 +1627,31 @@
       }
       G.i++;
       draw();
+      return;
+    }
+    if (ds.rec) {
+      openRecord(ds.rec);
+      return;
+    }
+    if (ds.recclose) {
+      if (recView) URL.revokeObjectURL(recView.url);
+      recView = null;
+      draw();
+      return;
+    }
+    if (ds.recdel) {
+      const wait = b.dataset.sure;
+      if (!wait) {
+        b.dataset.sure = 1;
+        b.textContent = "Tap again to delete";
+        return;
+      }
+      call("DELETE", "/rec/" + encodeURIComponent(ds.recdel))
+        .then(loadRecords)
+        .catch((er) => {
+          recMsg = er.message;
+          draw();
+        });
       return;
     }
     if (ds.skip) {
