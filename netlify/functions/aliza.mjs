@@ -9,6 +9,7 @@
  *   GET  /api/aliza/state        -> { days, syl, att }
  *   PUT  /api/aliza/day/<date>   { done: [...] }  ticks for one day
  *   PUT  /api/aliza/syl          { done: [...] }  syllabus checklist
+ *   PUT  /api/aliza/plan         { plan: {...} }  weekly-plan changes and class tests
  *   POST /api/aliza/att          { ...attempt }   one quiz result
  *   GET  /api/aliza/rec          -> { records }   report cards, syllabus pages
  *   POST /api/aliza/rec          { title, note, day, file: { type, data } }
@@ -85,6 +86,38 @@ const text = (value, max) =>
   typeof value === "string" ? value.slice(0, max) : "";
 
 /** Keeps only the fields the app writes, with size limits. */
+// Weekly-plan changes: chapters taught in class now, chapters moved later,
+// the day each chapter was finished, and class test dates.
+const CH = /^\d{1,2}-\d{1,2}$/;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+function cleanPlan(p) {
+  if (!p || typeof p !== "object") return null;
+  const now = cleanList(p.now || [], CH, 200);
+  const later = cleanList(p.later || [], CH, 200);
+  if (!now || !later) return null;
+  const done = {};
+  for (const [k, v] of Object.entries(p.done || {}).slice(0, 300))
+    if (CH.test(k) && DAY.test(String(v))) done[k] = String(v);
+  const tests = [];
+  for (const t of Array.isArray(p.tests) ? p.tests.slice(0, 60) : []) {
+    if (
+      !t ||
+      !DAY.test(String(t.d)) ||
+      !Number.isInteger(t.g) ||
+      t.g < 0 ||
+      t.g > 20
+    )
+      continue;
+    tests.push({
+      id: String(t.id || "").slice(0, 24),
+      d: String(t.d),
+      g: t.g,
+      note: String(t.note || "").slice(0, 120),
+    });
+  }
+  return { now, later, done, tests };
+}
+
 function cleanAttempt(a) {
   if (!a || !ID.test(a.id) || !DATE.test(a.day)) return null;
   const wrong = Array.isArray(a.wrong) ? a.wrong.slice(0, 20) : [];
@@ -134,7 +167,8 @@ async function readState(store) {
   }
   att.sort((x, y) => (x.at < y.at ? -1 : 1));
   const syl = (await store.get("syl", { type: "json" }))?.done || [];
-  return { days, syl, att };
+  const plan = (await store.get("plan", { type: "json" })) || null;
+  return { days, syl, att, plan };
 }
 
 async function listRecords(store) {
@@ -280,6 +314,12 @@ export default async (request, context) => {
       const done = cleanList(body.done, /^\d{1,2}-\d{1,2}$/, 200);
       if (!done) return fail(400, "Not saved.");
       await store.setJSON("syl", { done });
+      return json({ ok: true });
+    }
+    if (route === "PUT plan") {
+      const plan = cleanPlan(body.plan);
+      if (!plan) return fail(400, "Not saved.");
+      await store.setJSON("plan", plan);
       return json({ ok: true });
     }
     if (route === "POST rec") return await addRecord(store, body);
